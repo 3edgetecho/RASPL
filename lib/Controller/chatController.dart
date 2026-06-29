@@ -39,6 +39,7 @@ class ChatController extends GetxController {
   late int fkLeadID;
   RxBool isSending = false.obs;
   RxString ticketId = "".obs;
+  RxString FKAgentID = "".obs;
   Timer? _reconnectTimer;
   WebSocket? _socket;
 
@@ -91,10 +92,12 @@ class ChatController extends GetxController {
           response["Data"].isNotEmpty) {
 
         ticketId.value = response["Data"][0]["LeadID"]?.toString() ?? "";
+        FKAgentID.value = response["Data"][0]["FKAgentID"]?.toString() ?? "";
       }
 
       final List messageList =
           response["MessageLogs"] ?? [];
+      print(response["MessageLogs"]);
 
       messages.clear();
 
@@ -102,6 +105,10 @@ class ChatController extends GetxController {
         messages.add({
           "MsgText": item["MsgText"] ?? "",
           "FromUserType": item["FromUserType"] ?? "",
+          "FromUserName": item["FromUserName"] ?? "",
+          "ToUserName": item["ToUserName"] ?? "",
+          "FKAgentID": item["FKFromUserID"] ?? "",
+         // "FKAgentID": FKAgentID.value ?? "",
           "PKID": int.tryParse(item["PKID"]?.toString() ?? "0") ?? 0,
           "MsgType": item["MsgType"] ?? "TEXT",
           "MsgDate": item["MsgDate"] ?? "",
@@ -110,22 +117,17 @@ class ChatController extends GetxController {
           "FileName": item["FileURL"] ?? "",
         });
       }
-
       messages.refresh();
-
-      // 🔥 IMPORTANT
       if (connected.value && leadId != 0) {
         await joinTicketGroup(leadId);
         print("✅ Re-Joined Group: $leadId");
       }
-
     } catch (e) {
       print("❌ fetchMessages error: $e");
     } finally {
       loading.value = false;
     }
   }
-
   Future<void> _negotiate() async {
     final response = await http.get(
       Uri.parse(
@@ -136,7 +138,6 @@ class ChatController extends GetxController {
     final data = jsonDecode(response.body);
     _connectionToken = Uri.encodeComponent(data["ConnectionToken"]);
   }
-
   // ================= CONNECT SIGNALR =================
   Future<void> _connectSignalR() async {
     try {
@@ -326,7 +327,6 @@ class ChatController extends GetxController {
         (m["PKID"] == 0 && m["OriginalFileName"].contains(originalFile) && m["FromUserType"] == fromUser)
     );
   }
-
 // Construct file URL if missing
   String buildFileUrl(String fileUrl, String savedFile) {
     if (fileUrl.isEmpty && savedFile.isNotEmpty) {
@@ -334,13 +334,11 @@ class ChatController extends GetxController {
     }
     return fileUrl;
   }
-
 // Generate unique ID for temp message
   String generateTempUniqueId(String fileName) {
     final tempId = DateTime.now().millisecondsSinceEpoch;
     return "$tempId-$fileName";
   }
-
 // SOCKET MESSAGE HANDLER
 // ----------------------------
   void _handleSocketData(dynamic data) {
@@ -401,6 +399,7 @@ class ChatController extends GetxController {
               "PKID": pkid,
               "MsgText": msgType == "FILE" ? "" : msg["MsgText"] ?? "",
               "FromUserType": msg["FromUserType"] ?? "C",
+              "FromUserName": msg["FromUserName"] ?? "",
               "MsgType": msgType,
               "MsgDate": msgDate,
               "OriginalFileName": originalFile,
@@ -651,7 +650,6 @@ class ChatController extends GetxController {
 //       Get.snackbar("Error", "File upload failed");
 //     }
 //   }
-
   Future<void> joinTicketGroup(int ticketId) async {
     if (!connected.value || _socket == null) return;
 
@@ -666,7 +664,6 @@ class ChatController extends GetxController {
 
     print("✅ Joined Group: $ticketId");
   }
-
   // Future<void> sendMessage({
   //   required int companyId,
   //   required int leadId,
@@ -883,6 +880,7 @@ class ChatController extends GetxController {
     }
   }
 
+
   RxInt leadId = 0.obs;
   RxString ticketNumber = "".obs;
   Future<void> NewLead({
@@ -947,8 +945,6 @@ class ChatController extends GetxController {
       isSending.value = false;
     }
   }
-
-
   RxBool isSendingss = false.obs;
   RxList<dynamic> Messages = <dynamic>[].obs;
 
@@ -1075,7 +1071,8 @@ class ChatController extends GetxController {
     required int pkMsgId,
     required int companyId,
     required String fileName,
-  }) async {
+  })
+  async {
     try {
       downloadingMsgId.value = pkMsgId;
 
@@ -1167,6 +1164,7 @@ class ChatController extends GetxController {
           "text": msg["MsgText"],
           "isMe": msg["FromUserType"] == "F",
           "PKID": msg["PKID"],
+          "FromUserName": msg["FromUserName"] ?? "",
           "MsgType": msg["MsgType"],
           "MsgDate": msg["MsgDate"],
           "time": DateTime.tryParse(msg["MsgDate"]) ?? DateTime.now(),

@@ -1,10 +1,12 @@
 
+import 'package:flutter/animation.dart';
 import 'package:get/get.dart';
 import 'package:insurence_crm/Auth/Loginpage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Home/Dashboard.dart';
 import '../Repo/authRepo.dart';
 import '../Response/ActiveResponse.dart';
+import '../Response/ChangepassResponse.dart';
 import '../Response/LoginResponse.dart';
 import '../Response/ProductResponse.dart';
 import '../Response/ReadReponse.dart';
@@ -106,7 +108,11 @@ class AuthController extends GetxController {
           await _connectSignalR(userId);
 
           print("🟢 Socket Connected After Login");
-          Get.offAll(() => CategoryListScreen());
+          Get.offAll(() => CategoryListScreen(),
+
+            transition: Transition.rightToLeft, // animation type
+            duration: const Duration(milliseconds: 400), // animation time
+            curve: Curves.easeInOut,);
         }
         else {
           showCustomSnackBar(
@@ -243,6 +249,129 @@ class AuthController extends GetxController {
       isLoadings1.value = false;
     }
   }
+  Future<void> leadReopenFun(
+      int userId,
+      String leadID,
+      )
+  async {
+    try {
+      final response = await authRepo.leadReopen(
+        fkUserId: userId,
+        fkLeadID: leadID
+      );
+
+      if (response != null) {
+        showCustomSnackBar('Your request was sent successfully.',getXSnackBar: true,isError: false);
+      }
+    } catch (e) {
+      print("❌ Controller Error: $e");
+    }
+  }
+
+  bool isLoading2 = false;
+  Future<bool> changePass(
+      int userId,
+      String oldPassword,
+      String newPassword,
+      ) async {
+
+    try {
+
+      isLoading2 = true;   // ✅ loader start
+
+      ChangePasswordResponse? response = await authRepo.changePass(
+        fkUserId: userId,
+        oldPassword: oldPassword,
+        newPassword: newPassword,
+      );
+
+      if (response?.data != null && response!.data!.isNotEmpty) {
+
+        final result = response.data![0].result;
+        final message = response.data![0].msg;
+
+        if (result == 1) {
+
+          showCustomSnackBar(
+            "Your password changed successfully",
+            getXSnackBar: true,
+            isError: false,
+          );
+
+          return true;
+
+        } else {
+
+          showCustomSnackBar(
+            message ?? "Password change failed",
+            getXSnackBar: true,
+            isError: true,
+          );
+
+          return false;
+
+        }
+      }
+
+      return false;
+
+    } catch (e) {
+
+      print("❌ Controller Error: $e");
+
+      showCustomSnackBar(
+        "Something went wrong",
+        getXSnackBar: true,
+        isError: true,
+      );
+
+      return false;
+
+    } finally {
+
+      isLoading2 = false;   // ✅ loader stop
+
+    }
+
+  }
+  // Future<void> changePass(
+  //     int userId,
+  //     String oldPassword,
+  //     String newPassword,
+  //     )
+  // async {
+  //   try {
+  //
+  //     ChangePasswordResponse? response = await authRepo.changePass(
+  //       fkUserId: userId,
+  //       oldPassword: oldPassword,
+  //       newPassword: newPassword,
+  //     );
+  //
+  //     if (response?.data != null && response!.data!.isNotEmpty) {
+  //
+  //       final result = response.data![0].result;
+  //       final message = response.data![0].msg;
+  //
+  //       if (result == 1) {
+  //         showCustomSnackBar(
+  //           "Your password changed successfully",
+  //           getXSnackBar: true,
+  //           isError: false,
+  //         );
+  //       } else {
+  //         showCustomSnackBar(
+  //           message ?? "Password change failed",
+  //           getXSnackBar: true,
+  //           isError: true,
+  //         );
+  //       }
+  //     }
+  //
+  //   } catch (e) {
+  //     print("❌ Controller Error: $e");
+  //   }
+  // }
 
   RxInt searchTrigger = 0.obs;
 
@@ -274,7 +403,6 @@ class AuthController extends GetxController {
         // originalLeadLists = List.from(filteredProduct);
         // originalLeadLists = List.from(response.data);
         //
-        // /// 🔥 Optional observable (agar kahin aur use ho)
         // leadLists.assignAll(response.data);
         activeResponse = response;
         filteredProduct = response.data;
@@ -525,6 +653,17 @@ class AuthController extends GetxController {
     }
   }
 
+  void _refreshReadData() {
+    _readTimer?.cancel();
+
+    _readTimer = Timer(const Duration(milliseconds: 500), () {
+      readFunction(
+        FKLeadID: currentOpenLeadId.value.toString(),
+        FKUserID: currentUserId.value,
+      );
+    });
+  }
+
   WebSocket? _socket;
   Timer? _reconnectTimer;
   String? _connectionToken;
@@ -755,7 +894,14 @@ class AuthController extends GetxController {
 
             /// 🔥 UPDATE UNREAD BADGE
             Get.find<AuthController>().updateUnread(leadId);
+            if (leadId == currentOpenLeadId.value) {
+              _refreshReadDatas(); // 👈 AUTO REFRESH
+            }
 
+            /// ✅ CASE 2: CHAT CLOSED → UNREAD INCREASE
+            else {
+              updateUnread(leadId);
+            }
           }
         }
       }
@@ -820,7 +966,7 @@ class AuthController extends GetxController {
   Timer? _readTimer;
   RxInt currentOpenLeadId = 0.obs;
   RxString currentUserId = "".obs;
-  void _refreshReadData() {
+  void _refreshReadDatas() {
     _readTimer?.cancel();
 
     _readTimer = Timer(const Duration(milliseconds: 500), () {

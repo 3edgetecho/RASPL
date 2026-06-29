@@ -17,10 +17,10 @@ class TermsConditionsPage extends StatelessWidget {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF202f66),
-                Color(0xFF2e448d),
-                Color(0xFF475594),
-                Color(0xFF5a6bb6),
+                Color(0xFF3E8E9C),
+                Color(0xFF5FA7B3),
+                Color(0xFF7FBBC5),
+                Color(0xFF9FD0D8),
               ],
             ),
           ),
@@ -34,9 +34,9 @@ class TermsConditionsPage extends StatelessWidget {
                   onTap: () {
                     Get.back();
                   },
-                  child: const Icon(Icons.arrow_back, color: Colors.white)),
+                  child: const Icon(Icons.arrow_back, color: Colors.black)),
               const SizedBox(width: 10),
-              Text("Terms & Conditions", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 22)),
+              Text("Terms & Conditions", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600, fontSize: 22)),
 
               // CircleAvatar(radius: 20, backgroundImage: AssetImage(AppImage.AppLogo)),
             ],
@@ -51,7 +51,7 @@ class TermsConditionsPage extends StatelessWidget {
             children: [
 
               Text(
-                "RIGHTASSURE SERVICES",
+                "RIGHTASSURE SERVICES PRIVATE LIMITED",
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -77,7 +77,7 @@ class TermsConditionsPage extends StatelessWidget {
               SizedBox(height: 6),
 
               Text(
-                "By using the RIGHTASSURE SERVICES application, you agree to comply with and be bound by these Terms & Conditions.",
+                "By using the RIGHTASSURE SERVICES PRIVATE LIMITED application, you agree to comply with and be bound by these Terms & Conditions.",
               ),
 
               SizedBox(height: 20),
@@ -92,7 +92,7 @@ class TermsConditionsPage extends StatelessWidget {
               SizedBox(height: 6),
 
               Text(
-                "RIGHTASSURE SERVICES allows agents to select products and communicate with the admin through chat.",
+                "RIGHTASSURE SERVICES PRIVATE LIMITED allows agents to select products and communicate with the admin through chat.",
               ),
 
               SizedBox(height: 10),

@@ -17,10 +17,10 @@ class AboutPage extends StatelessWidget {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF202f66),
-                Color(0xFF2e448d),
-                Color(0xFF475594),
-                Color(0xFF5a6bb6),
+                Color(0xFF3E8E9C),
+                Color(0xFF5FA7B3),
+                Color(0xFF7FBBC5),
+                Color(0xFF9FD0D8),
               ],
             ),
           ),
@@ -34,11 +34,11 @@ class AboutPage extends StatelessWidget {
                   onTap: () {
                     Get.back();
                   },
-                  child: const Icon(Icons.arrow_back, color: Colors.white)),
+                  child: const Icon(Icons.arrow_back, color: Colors.black)),
               const SizedBox(width: 10),
               Text("About", style: const TextStyle(fontSize: 22,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white)),
+                  color: Colors.black)),
 
               // CircleAvatar(radius: 20, backgroundImage: AssetImage(AppImage.AppLogo)),
             ],
@@ -54,7 +54,7 @@ class AboutPage extends StatelessWidget {
 
               Center(
                 child: Text(
-                  "RIGHTASSURE SERVICES",
+                  "RIGHTASSURE SERVICES PRIVATE LIMITED",
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -83,7 +83,7 @@ class AboutPage extends StatelessWidget {
               SizedBox(height: 8),
 
               Text(
-                "RIGHTASSURE SERVICES is a platform designed to help agents connect directly with administrators regarding available products. The application allows agents to select products, start conversations with the admin, and share files or images for better communication.",
+                "RIGHTASSURE SERVICES PRIVATE LIMITED is a platform designed to help agents connect directly with administrators regarding available products. The application allows agents to select products, start conversations with the admin, and share files or images for better communication.",
               ),
 
               SizedBox(height: 20),

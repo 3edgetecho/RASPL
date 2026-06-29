@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -5,8 +7,10 @@ import 'package:get/get_core/src/get_main.dart';
 import 'package:insurence_crm/Home/Profile.dart';
 import 'package:insurence_crm/util/font_family.dart';
 import 'package:intl/intl.dart';
+import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../Controller/ShareController.dart';
 import '../Controller/authController.dart';
 import '../Controller/chatController.dart';
 import '../Response/ActiveResponse.dart';
@@ -53,16 +57,41 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
   //   });
   // }
   final chatController = Get.find<ChatController>();
+  final shareController = Get.put(ShareController());
 
+  late StreamSubscription _intentSub;
+
+  @override
   @override
   void initState() {
     super.initState();
+
+    /// ✅ Initial share (safe)
+    ReceiveSharingIntent.instance.getInitialMedia().then((value) {
+      if (value.isNotEmpty) {
+        shareController.setSharedFiles(
+          value.map((e) => e.path).toList(),
+        );
+
+        print("Total shared: ${value.length}");
+      }
+    });
+
+    /// 🔥 IMPORTANT: store subscription
+    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen((value) {
+      if (value.isNotEmpty) {
+        shareController.setSharedFiles(
+          value.map((e) => e.path).toList(),
+        );
+
+        print("Total shared: ${value.length}");
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-          _initializeData();
-        });
-    //chatController.connectSignalRIfNeeded();
-  }
-  // ================= ROUTE AWARE =================
+      _initializeData();
+    });
+  }  // ================= ROUTE AWARE =================
   @override
   @override
   void didChangeDependencies() {
@@ -72,6 +101,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 
   @override
   void dispose() {
+    _intentSub?.cancel(); // 🔥 MUST
     routeObserver.unsubscribe(this);
     super.dispose();
   }
@@ -79,9 +109,21 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 
   /// 🔥 Jab Chat page se BACK aate ho
   @override
+  @override
   void didPopNext() {
-    debugPrint("🔁 Back to Dashboard → refreshing API");
-    _initializeData();
+    super.didPopNext();
+
+    debugPrint("🔁 Back → correct API call");
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      if (currentView == LeadView.closed) {
+        callClosedApi();   // ✅ Closed API
+      } else {
+        callActiveApi();   // ✅ Active API
+      }
+    });
   }
   String userName = '';
   String imageUrl = '';
@@ -161,10 +203,10 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF202f66),
-                Color(0xFF2e448d),
-                Color(0xFF475594),
-                Color(0xFF5a6bb6),
+                Color(0xFF3E8E9C),
+                Color(0xFF5FA7B3),
+                Color(0xFF7FBBC5),
+                Color(0xFF9FD0D8),
               ],
               begin: Alignment.topLeft,
               end: Alignment.topRight,
@@ -178,7 +220,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 
       CircleAvatar(
       radius: 22,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.white,
       child: CircleAvatar(
       radius: 22,
       backgroundImage: imageUrl.isNotEmpty
@@ -196,8 +238,6 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
       ),
       ),
       const SizedBox(width: 12),
-
-            // 🧑 Name & ID
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -205,7 +245,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
                 Text(
                 userName,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -214,7 +254,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
                  Text(
                    LoginId,
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: Colors.black87,
                     fontSize: 12,
                   ),
                 ),
@@ -228,11 +268,12 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
               onTap: (){
                 Get.to(
                       () => Profile(),
+                  preventDuplicates: true,
                   transition: Transition.rightToLeft, // animation type
                   duration: const Duration(milliseconds: 400), // animation time
-                  curve: Curves.easeInOut, // smooth feel
+                  curve: Curves.easeInOut,
                 );              },
-              child: Icon(Icons.settings,color: Colors.white,)),
+              child: Icon(Icons.settings,color: Colors.black,)),
           SizedBox(width: 12),
 
         ],
@@ -249,49 +290,93 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
               context,
               title: "Active",
               selected: currentView == LeadView.active,
-              onTap: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final int agentId =
-                    int.tryParse(prefs.getString("UserID") ?? "0") ?? 0;
-                final int CompanyID =
-                    int.tryParse(prefs.getString("FKCompanyID") ?? "0") ?? 0;
-                setState(() {
-                  currentView = LeadView.active;
-                });
+                onTap: () async {
+                  final prefs = await SharedPreferences.getInstance();
+                  final int agentId =
+                      int.tryParse(prefs.getString("UserID") ?? "0") ?? 0;
+                  final int CompanyID =
+                      int.tryParse(prefs.getString("FKCompanyID") ?? "0") ?? 0;
 
-                await authController.getLeadsFunction(
-                  userId: agentId,
-                  leadID: "All",
-                  fKCompanyID: CompanyID,
-                  fKProductID: 0,
-                  leadStatus: "Open,Pending",
-                );
-              },
+                  setState(() {
+                    currentView = LeadView.active;
+                  });
+
+                  /// 🔥 IMPORTANT: delay API call
+                  Future.microtask(() async {
+                    await authController.getLeadsFunction(
+                      userId: agentId,
+                      leadID: "All",
+                      fKCompanyID: CompanyID,
+                      fKProductID: 0,
+                      leadStatus: "Open,Pending",
+                    );
+                  });
+                }
+              // onTap: () async {
+              //   final prefs = await SharedPreferences.getInstance();
+              //   final int agentId =
+              //       int.tryParse(prefs.getString("UserID") ?? "0") ?? 0;
+              //   final int CompanyID =
+              //       int.tryParse(prefs.getString("FKCompanyID") ?? "0") ?? 0;
+              //   setState(() {
+              //     currentView = LeadView.active;
+              //   });
+              //
+              //   await authController.getLeadsFunction(
+              //     userId: agentId,
+              //     leadID: "All",
+              //     fKCompanyID: CompanyID,
+              //     fKProductID: 0,
+              //     leadStatus: "Open,Pending",
+              //   );
+              // },
             ),
           const SizedBox(width: 10),
             _tabButton(
               context,
               title: "Closed",
               selected: currentView == LeadView.closed,
-              onTap: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final int agentId =
-                    int.tryParse(prefs.getString("UserID") ?? "0") ?? 0;
-                final int CompanyID =
-                    int.tryParse(prefs.getString("FKCompanyID") ?? "0") ?? 0;
+                onTap: () async {
+                  final prefs = await SharedPreferences.getInstance();
+                  final int agentId =
+                      int.tryParse(prefs.getString("UserID") ?? "0") ?? 0;
+                  final int CompanyID =
+                      int.tryParse(prefs.getString("FKCompanyID") ?? "0") ?? 0;
 
-                setState(() {
-                  currentView = LeadView.closed;
-                });
-                await authController.getLeadsFunction(
-                  userId: agentId,
-                  leadID: "All",
-                  fKCompanyID: CompanyID,
-                  fKProductID: 0,
-                  leadStatus: "Close",
-                );
-               // await authController.getLeads(agentId, "Closed", 1, 0);
-              },
+                  setState(() {
+                    currentView = LeadView.closed;
+                  });
+
+                  /// 🔥 delay
+                  Future.microtask(() async {
+                    await authController.getLeadsFunction(
+                      userId: agentId,
+                      leadID: "All",
+                      fKCompanyID: CompanyID,
+                      fKProductID: 0,
+                      leadStatus: "Close",
+                    );
+                  });
+                }
+              // onTap: () async {
+              //   final prefs = await SharedPreferences.getInstance();
+              //   final int agentId =
+              //       int.tryParse(prefs.getString("UserID") ?? "0") ?? 0;
+              //   final int CompanyID =
+              //       int.tryParse(prefs.getString("FKCompanyID") ?? "0") ?? 0;
+              //
+              //   setState(() {
+              //     currentView = LeadView.closed;
+              //   });
+              //   await authController.getLeadsFunction(
+              //     userId: agentId,
+              //     leadID: "All",
+              //     fKCompanyID: CompanyID,
+              //     fKProductID: 0,
+              //     leadStatus: "Close",
+              //   );
+              //  // await authController.getLeads(agentId, "Closed", 1, 0);
+              // },
             ),
           ],
         ),
@@ -323,7 +408,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         width: double.infinity,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF5a6bb6),
+            backgroundColor: const Color(0xFF3E8E9C),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(25),
             ),
@@ -333,6 +418,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
                   () => Productpage(
 
               ),
+              preventDuplicates: true,
               transition: Transition.rightToLeft, // animation type
               duration: const Duration(milliseconds: 400), // animation time
               curve: Curves.easeInOut,
@@ -379,17 +465,17 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
-              ? Color(0xFF5a6bb6)
+              ? Color(0xFF7FBBC5)
               : Colors.white,
           borderRadius: BorderRadius.circular(25),
-          border: Border.all(color: Color(0xFF5a6bb6)),
+          border: Border.all(color: Color(0xFF7FBBC5)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             title,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: selected ? Colors.white : Color(0xFF5a6bb6),
+              color: selected ? Colors.black : Colors.black,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -406,7 +492,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         if (authController.isProductLoading) {
           return const Center(
             child: CircularProgressIndicator(
-              color: Color(0xFF2e448d),
+              color: Color(0xFF7FBBC5),
             ),
           );
         }
@@ -495,6 +581,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         imageurl: image,
         productId: productId,
       ),
+      preventDuplicates: true,
       transition: Transition.rightToLeft, // animation type
       duration: const Duration(milliseconds: 400), // animation time
       curve: Curves.easeInOut,
@@ -533,6 +620,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         imageurl: image,
         productId: productId,
       ),
+      preventDuplicates: true,
       transition: Transition.rightToLeft, // animation type
       duration: const Duration(milliseconds: 400), // animation time
       curve: Curves.easeInOut,
@@ -571,14 +659,13 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         imageurl: image,
         productId: productId,
       ),
+
+      preventDuplicates: true,
       transition: Transition.rightToLeft, // animation type
       duration: const Duration(milliseconds: 400), // animation time
       curve: Curves.easeInOut,
     )?.then((value) {
-
-      // 👇 Back aane par refresh
-      _initializeData();
-
+      callClosedApi(); // ✅ direct call
     });
   }
 
@@ -611,14 +698,12 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
         productId: productId,
             imageurl: image,
       ),
+      preventDuplicates: true,
       transition: Transition.rightToLeft, // animation type
-        duration: const Duration(milliseconds: 400), // animation time
-        curve: Curves.easeInOut,
+      duration: const Duration(milliseconds: 400), // animation time
+      curve: Curves.easeInOut,
     )?.then((value) {
-
-      // 👇 Back aane par refresh
-      _initializeData();
-
+    callClosedApi(); // ✅ direct call
     });
   }
 
@@ -1221,7 +1306,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
       authController.searchTrigger.value;
 
       if (authController.isLoadings1.value) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: CircularProgressIndicator(color: Color(0xFF7FBBC5),));
       }
       if (authController.originalLeadLists==null) {
         return Center(child: const Text("No Active Leads Found"));
@@ -1294,7 +1379,12 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
                   children: [
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => navigateToChat(tickets),
+                onTap: () {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                navigateToChat(tickets);
+                });
+                },
+                     // onTap: () => navigateToChat(tickets),
 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1385,7 +1475,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 
                                   Text(
                                     DateFormat("dd MMM yyyy hh:mm a")
-                                        .format(DateTime.parse(tickets.assignDate.toString())),
+                                        .format(DateTime.parse(tickets.lastMessageDate.toString())),
                                     style: theme.textTheme.titleMedium?.copyWith(
                                       fontSize: 10,
                                       color: Colors.grey,
@@ -1432,7 +1522,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
       authController.searchTrigger.value;
 
       if (authController.isLoadings1.value) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: CircularProgressIndicator(color: Color(0xFF7FBBC5),));
       }
       if (authController.originalLeadLists==null) {
         return Center(child: const Text("No Close Leads Found"));
@@ -1503,7 +1593,12 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
                   children: [
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => navigateToChatss(tickets),
+                onTap: () {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                navigateToChatss(tickets);
+                });
+                },
+                     // onTap: () => navigateToChatss(tickets),
 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1620,7 +1715,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 //   return GetBuilder<AuthController>( builder: (controller) {
 //     if (controller.isLoading2) {
 //     return const Center(child: CircularProgressIndicator(
-//       color: Color(0xFF2e448d),
+//       color: Color(0xFF7FBBC5),
 //     ),); }
 //     if (controller.productResponse == null) {
 //       return const Center(child: Text("No Products Found")); } return
@@ -1783,7 +1878,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 //                               //if (index == 0)
 //                                 CircleAvatar(
 //                                   radius: 11,
-//                                   backgroundColor: const Color(0xFF5a6bb6),
+//                                   backgroundColor: const Color(0xFF7FBBC5),
 //                                   child:  Text(Product.unReadCount.toString(),
 //                                     style: TextStyle(
 //                                       fontSize: 10,
@@ -1934,15 +2029,15 @@ class _CategoryListScreenState extends State<CategoryListScreen> with RouteAware
 //     child: Container(
 //       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
 //       decoration: BoxDecoration(
-//         color: isSelected ? Color(0xFF5a6bb6) : Colors.white,
+//         color: isSelected ? Color(0xFF7FBBC5) : Colors.white,
 //         borderRadius: BorderRadius.circular(8),
-//         border: Border.all(color: Color(0xFF5a6bb6)),
+//         border: Border.all(color: Color(0xFF7FBBC5)),
 //       ),
 //       child: Center(
 //         child: Text(
 //           title,
 //           style: TextStyle(
-//             color: isSelected ? Colors.white : Color(0xFF5a6bb6),
+//             color: isSelected ? Colors.white : Color(0xFF7FBBC5),
 //             fontWeight: FontWeight.w600,
 //           ),
 //         ),

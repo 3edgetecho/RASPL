@@ -13,6 +13,7 @@ import '../services/signalr_service.dart';
 import '../util/appColor.dart';
 import '../util/appImage.dart';
 import 'About.dart';
+import 'ChangePassword.dart';
 import 'Terms.dart';
 
 class Profile extends StatefulWidget {
@@ -71,10 +72,10 @@ class _ProfileState extends State<Profile> {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF202f66),
-                Color(0xFF2e448d),
-                Color(0xFF475594),
-                Color(0xFF5a6bb6),
+                Color(0xFF3E8E9C),
+                Color(0xFF5FA7B3),
+                Color(0xFF7FBBC5),
+                Color(0xFF9FD0D8),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -89,14 +90,14 @@ class _ProfileState extends State<Profile> {
                 onTap: (){
                   Get.back();
                 },
-                child: Icon(CupertinoIcons.arrow_left,color: Colors.white,)),
+                child: Icon(CupertinoIcons.arrow_left,color: Colors.black,)),
             SizedBox(width: 10,),
             Text(
               "Settings",
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
-                color: Colors.white
+                color: Colors.black
               ),
             ),
           ],
@@ -127,11 +128,12 @@ class _ProfileState extends State<Profile> {
                             width: 80,
                             child: Stack(
                                 children:[
+
                                   Container(
                                     height:120,
 
                                     child: CachedNetworkImage(
-                                      imageUrl:"",
+                                      imageUrl:imageUrl,
                                       imageBuilder: (context, imageProvider) => Container(
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
@@ -177,20 +179,29 @@ class _ProfileState extends State<Profile> {
                   ),
                   child: Column(
                     children: [
-                      // settingItem(
-                      //   icon: Icons.edit,
-                      //   title: "Update Profile",
-                      //   onTap: () {
-                      //     //Get.to(() => UpdateProfileScreen());
-                      //   },
-                      // ),
-                      // Divider(),
+                      settingItem(
+                        icon: Icons.edit,
+                        title: "Change Password",
+                        onTap: () {
+                          Get.to(() => ChangePassword(),
+                            preventDuplicates: true,
+                            transition: Transition.rightToLeft, // animation type
+                            duration: const Duration(milliseconds: 400), // animation time
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                      ),
+                      Divider(),
 
                       settingItem(
                         icon: Icons.info_outline,
                         title: "About Us",
                         onTap: () {
-                          Get.to(() => AboutPage());
+                          Get.to(() => AboutPage(),
+                            preventDuplicates: true,
+                            transition: Transition.rightToLeft, // animation type
+                            duration: const Duration(milliseconds: 400), // animation time
+                            curve: Curves.easeInOut,);
                         },
                       ),
                       Divider(),
@@ -199,7 +210,10 @@ class _ProfileState extends State<Profile> {
                         icon: Icons.privacy_tip_outlined,
                         title: "Privacy Policy",
                         onTap: () {
-                          Get.to(() => TermsConditionsPage());
+                          Get.to(() => TermsConditionsPage(),  preventDuplicates: true,
+                            transition: Transition.rightToLeft, // animation type
+                            duration: const Duration(milliseconds: 400), // animation time
+                            curve: Curves.easeInOut,);
                         },
                       ),
                       Divider(),
@@ -239,14 +253,13 @@ class _ProfileState extends State<Profile> {
                                   ),
                                   ElevatedButton(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF4A6CF7),
+                                      backgroundColor: const Color(0xFF3E8E9C),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
                                     onPressed: () async {
                                       final AuthController authController = Get.find<AuthController>();
-
                                       await Get.find<AuthController>().logout();
                                     // //  Get.delete<SignalRService>();
                                     //   final prefs = Get.find<SharedPreferences>();
@@ -255,7 +268,6 @@ class _ProfileState extends State<Profile> {
                                     //
                                     //  // authController.clearSharedData();
                                     //   Get.offAll(() => Loginpage());
-
                                     },
                                     child: const Text("Yes",style: TextStyle(color: Colors.white),),
                                   ),

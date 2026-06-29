@@ -57,16 +57,17 @@ class _ClosechatState extends State<Closechat> {
   @override
   void initState() {
     super.initState();
-    chat = Get.put(ChatController());
-    chat.ticketId.value = "";
 
-    // 👇 Important Fix
+    chat = Get.put(ChatController());
+
+    /// ❌ Direct update mat karo
     WidgetsBinding.instance.addPostFrameCallback((_) {
 
-      authController.readFunction(
-        FKLeadID: widget.leadId.toString(),
-        FKUserID: widget.agentId.toString(),
-      );
+      chat.ticketId.value = "";
+      chat.leadId.value = widget.leadId;
+
+      authController.currentOpenLeadId.value = widget.leadId;
+      authController.currentUserId.value = widget.agentId.toString();
 
       chat.initChat(
         leadId: widget.leadId,
@@ -78,8 +79,7 @@ class _ClosechatState extends State<Closechat> {
     });
 
     ever(chat.messages, (_) => scrollBottom());
-  }
-  void scrollBottom() {
+  }  void scrollBottom() {
     Future.delayed(const Duration(milliseconds: 300), () {
       if (scrollCtrl.hasClients) {
         scrollCtrl.animateTo(
@@ -237,7 +237,7 @@ class _ClosechatState extends State<Closechat> {
           },
           child: CircleAvatar(
             radius: 26,
-            backgroundColor: const Color(0xFF5a6bb6),
+            backgroundColor: const Color(0xFF7FBBC5),
             child: Icon(icon, color: Colors.white),
           ),
         ),
@@ -284,7 +284,7 @@ class _ClosechatState extends State<Closechat> {
   Widget buildMessage(Map<String, dynamic> chat, {bool isLastFromSender = true}) {
     bool isMe = chat["isMe"];
     DateTime time = chat["time"];
-    Color bubbleColor = isMe ? Color(0xffbcc5ed).withOpacity(0.5) : Colors.white.withOpacity(0.5);
+    Color bubbleColor = isMe ? Color(0xFFC7E0EA).withOpacity(0.5) : Colors.white.withOpacity(0.5);
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -359,10 +359,10 @@ class _ClosechatState extends State<Closechat> {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF202f66),
-                Color(0xFF2e448d),
-                Color(0xFF475594),
-                Color(0xFF5a6bb6),
+                Color(0xFF3E8E9C),
+                Color(0xFF5FA7B3),
+                Color(0xFF7FBBC5),
+                Color(0xFF9FD0D8),
               ],
             ),
           ),
@@ -372,7 +372,9 @@ class _ClosechatState extends State<Closechat> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: [
-              GestureDetector(onTap: () => Get.to(CategoryListScreen()), child: const Icon(Icons.arrow_back, color: Colors.white)),
+              GestureDetector(
+              onTap: () => Get.back(),
+                  child: const Icon(Icons.arrow_back, color: Colors.black)),
               const SizedBox(width: 10),
               CircleAvatar(
                 radius: 25,
@@ -385,19 +387,46 @@ class _ClosechatState extends State<Closechat> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
-
+                  Text(widget.title, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600, fontSize: 18)),
                   Obx(() => Text(
                     chat.ticketId.value.isEmpty
                         ? "Ticket Id: N/A"
                         : "Ticket Id: ${chat.ticketId.value}",
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Colors.black87,
                       fontSize: 13,
                     ),
-                  )),              ],
+                  ),
+                  ),
+                ],
               ),
             ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        padding: EdgeInsets.all(10),
+        color: Colors.white,
+        child: SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton(
+            onPressed: () {
+              authController.leadReopenFun(widget.agentId,widget.leadId.toString());
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Color(0xFF3E8E9C),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              "Reopen Request",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+              ),
+            ),
           ),
         ),
       ),
@@ -424,7 +453,7 @@ class _ClosechatState extends State<Closechat> {
                   child: Obx(() {
                     if (chat.loading.value) {
                       return const Center(
-                        child: CircularProgressIndicator( color: Color(0xFF2e448d),),
+                        child: CircularProgressIndicator( color: Color(0xFF7FBBC5),),
                       );
                     }
 
@@ -436,11 +465,16 @@ class _ClosechatState extends State<Closechat> {
                         final m = chat.messages[i];
 
                         final String fromType = m["FromUserType"]?.toString() ?? "";
-                        final bool isMe = fromType == "F";
-
+                       // final bool isMe = fromType == "F";
+                        final bool isMe =
+                            widget.agentId.toString() ==
+                                m["FKAgentID"].toString();
+                        print("AgentID: ${widget.agentId}");
+                        print("PKUserID: ${m["FKAgentID"]}");
                         final String msgType =
                             m["MsgType"]?.toString().toUpperCase() ?? "";
-
+                        final String fromUserName =
+                            m["FromUserName"]?.toString() ?? "";
                         final String msgText =
                             m["MsgText"]?.toString() ?? "";
                         final String fileName = m["OriginalFileName"]?.toString() ?? "";
@@ -466,7 +500,7 @@ class _ClosechatState extends State<Closechat> {
                                 const BoxConstraints(maxWidth: 260),
                                 decoration: BoxDecoration(
                                   color: isMe
-                                      ? const Color(0xffbcc5ed)
+                                      ? const Color(0xFFC7E0EA)
                                       .withOpacity(0.5)
                                       : Colors.white.withOpacity(0.5),
                                   borderRadius:
@@ -476,6 +510,13 @@ class _ClosechatState extends State<Closechat> {
                                   crossAxisAlignment:
                                   CrossAxisAlignment.start,
                                   children: [
+                                    Text(
+                                      fromUserName,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    SizedBox(
+                                      height: 2,
+                                    ),
                                     // if (msgType == "TEXT")
                                     //   Text(
                                     //     msgText,
@@ -546,7 +587,6 @@ class _ClosechatState extends State<Closechat> {
 
                                                 RxInt currentIndex = startIndex.obs;
                                                 RxDouble rotationAngle = 0.0.obs;
-
                                                 Get.dialog(
                                                   Scaffold(
                                                     backgroundColor: Colors.black,
@@ -688,7 +728,6 @@ class _ClosechatState extends State<Closechat> {
                                                   barrierColor: Colors.black87,
                                                   barrierDismissible: true,
                                                 );                                              },
-
                                               child: ClipRRect(
                                                 borderRadius: BorderRadius.circular(12),
                                                 child: Image.network(
@@ -742,7 +781,7 @@ class _ClosechatState extends State<Closechat> {
                                           children: [
                                             const Icon(
                                               Icons.insert_drive_file,
-                                              color: Color(0xFF2e448d),
+                                              color: Color(0xFF7FBBC5),
                                             ),
                                             const SizedBox(width: 6),
 
@@ -774,7 +813,7 @@ class _ClosechatState extends State<Closechat> {
                                                     height: 20,
                                                     child: CircularProgressIndicator(
                                                       strokeWidth: 2.5,
-                                                      color: Color(0xFF2e448d),
+                                                      color: Color(0xFF7FBBC5),
                                                     ),
                                                   )
                                                       : SizedBox()
@@ -786,7 +825,7 @@ class _ClosechatState extends State<Closechat> {
                                     //  Row(
                                     //   mainAxisSize: MainAxisSize.min,
                                     //   children: [
-                                    //     const Icon(Icons.insert_drive_file, color: Color(0xFF2e448d)),
+                                    //     const Icon(Icons.insert_drive_file, color: Color(0xFF7FBBC5)),
                                     //     const SizedBox(width: 6),
                                     //
                                     //     /// File Name
@@ -818,7 +857,7 @@ class _ClosechatState extends State<Closechat> {
                                     //     //  );
                                     //     // // openImage(filePath);
                                     //     //  },
-                                    //     //  child: const Icon(Icons.download, color: Color(0xFF2e448d)),
+                                    //     //  child: const Icon(Icons.download, color: Color(0xFF7FBBC5)),
                                     //     //  ),
                                     //     Obx(() => InkWell(
                                     //       onTap: chat.downloadingMsgId.value == m["PKID"]
@@ -835,12 +874,12 @@ class _ClosechatState extends State<Closechat> {
                                     //         width: 18,
                                     //         child: CircularProgressIndicator(
                                     //           strokeWidth: 2,
-                                    //           color: Color(0xFF2e448d),
+                                    //           color: Color(0xFF7FBBC5),
                                     //         ),
                                     //       )
                                     //           : const Icon(
                                     //         Icons.download,
-                                    //         color: Color(0xFF2e448d),
+                                    //         color: Color(0xFF7FBBC5),
                                     //       ),
                                     //     )
                                     //
@@ -848,7 +887,6 @@ class _ClosechatState extends State<Closechat> {
                                     //   ],
                                     // ),
                                     else const SizedBox(height: 4),
-
                                     Text(
                                       msgDate,
                                       style: const TextStyle(
@@ -870,7 +908,7 @@ class _ClosechatState extends State<Closechat> {
                                     painter: BubbleTailPainter(
                                       isMe: isMe,
                                       color: isMe
-                                          ? const Color(0xffbcc5ed)
+                                          ? const Color(0xFFC7E0EA)
                                           .withOpacity(0.5)
                                           : Colors.white.withOpacity(0.5),
                                     ),

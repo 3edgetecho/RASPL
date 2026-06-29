@@ -77,7 +77,7 @@ class _MyAppState extends State<MyApp> {
     bool isLoggedIn = prefs.getBool("isLoggedIn") ?? false;
     String userId = prefs.getString("loginId") ?? "";
 
-    Timer(const Duration(seconds: 2), () {
+    Timer(const Duration(seconds: 0), () {
       if (isLoggedIn && userId.isNotEmpty) {
         Get.offAll(
               () => CategoryListScreen(),

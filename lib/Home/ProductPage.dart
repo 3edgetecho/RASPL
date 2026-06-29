@@ -81,7 +81,7 @@ class _ProductpageState extends State<Productpage> {
     // if (authController.isProductLoading) {
     //   return const Center(
     //     child: CircularProgressIndicator(
-    //       color: Color(0xFF2e448d),
+    //       color: Color(0xFF7FBBC5),
     //     ),
     //   );
     // }
@@ -97,10 +97,10 @@ class _ProductpageState extends State<Productpage> {
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Color(0xFF202f66),
-                  Color(0xFF2e448d),
-                  Color(0xFF475594),
-                  Color(0xFF5a6bb6),
+                  Color(0xFF3E8E9C),
+                  Color(0xFF5FA7B3),
+                  Color(0xFF7FBBC5),
+                  Color(0xFF9FD0D8),
                 ],
               ),
             ),
@@ -114,9 +114,9 @@ class _ProductpageState extends State<Productpage> {
                     onTap: () {
                       Get.back();
                     },
-                    child: const Icon(Icons.arrow_back, color: Colors.white)),
+                    child: const Icon(Icons.arrow_back, color: Colors.black)),
                 const SizedBox(width: 10),
-                Text("All Product", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 22)),
+                Text("All Product", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600, fontSize: 22)),
 
                 // CircleAvatar(radius: 20, backgroundImage: AssetImage(AppImage.AppLogo)),
               ],
@@ -132,9 +132,9 @@ class _ProductpageState extends State<Productpage> {
       //       gradient: LinearGradient(
       //         colors: [
       //           Color(0xFF202f66),
-      //           Color(0xFF2e448d),
+      //           Color(0xFF7FBBC5),
       //           Color(0xFF475594),
-      //           Color(0xFF5a6bb6),
+      //           Color(0xFF7FBBC5),
       //         ],
       //         begin: Alignment.topLeft,
       //         end: Alignment.topRight,
@@ -258,8 +258,12 @@ class _ProductpageState extends State<Productpage> {
 
                         InkWell(
                           borderRadius: BorderRadius.circular(12),
-                          onTap: () => navigateToChats(product),
-
+                          //onTap: () => navigateToChats(product),
+                          onTap: () {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                          navigateToChats(product);
+                          });
+                          },
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -386,7 +390,7 @@ class _ProductpageState extends State<Productpage> {
                                       //   ),
                                       //     CircleAvatar(
                                       //     radius: 11,
-                                      //     backgroundColor: const Color(0xFF5a6bb6),
+                                      //     backgroundColor: const Color(0xFF7FBBC5),
                                       //     child:  Text(product.unReadCount.toString(),
                                       //       style: TextStyle(
                                       //         fontSize: 10,
@@ -454,6 +458,7 @@ class _ProductpageState extends State<Productpage> {
         imageurl: image,
         productId: productId,
       ),
+      preventDuplicates: true,
       transition: Transition.rightToLeft, // animation type
       duration: const Duration(milliseconds: 400), // animation time
       curve: Curves.easeInOut,

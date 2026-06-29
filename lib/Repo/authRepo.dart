@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:get/get_connect/http/src/response/response.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Response/ActiveResponse.dart';
+import '../Response/ChangepassResponse.dart';
 import '../Response/SearchLeadResponse.dart';
+import '../Response/lead_reopen_model.dart';
 import '../api/api.dart';
 import '../api/api_client.dart';
 import '../util/appContants.dart';
@@ -99,7 +101,8 @@ class AuthRepo{
     required int fKCompanyID,
     required int fKProductID,
     required String leadStatus,
-  }) async {
+  }) async
+  {
     try {
       final queryParams = {
         "LeadID": leadID,
@@ -136,7 +139,82 @@ class AuthRepo{
     return null;
   }
 
+  Future<LeadReopenModel?> leadReopen({
+    required int fkUserId,
+    required String fkLeadID,
+  }) async
+  {
+    try {
+      final queryParams = {
+        "FKLeadID": fkLeadID.toString(),
+        "FKUserID": fkUserId.toString(),
+      };
 
+      final url = Uri.https(
+        "chatapi.partnersras.com",
+        "/api/ReopenLeadRequest",
+        queryParams,
+      );
+
+      print("📤 FINAL URL: $url");
+
+      final response = await http.get(
+        url,
+        headers: {"ApiToken": ApiUrls.apiToken},
+      )
+          .timeout(const Duration(seconds: 15));
+
+      print("📥 STATUS: ${response.statusCode}");
+
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        return LeadReopenModel.fromJson(jsonDecode(response.body));
+      }
+    } catch (e) {
+      print("❌ FetchLeads Error: $e");
+    }
+
+    return null;
+  }
+
+  Future<ChangePasswordResponse?> changePass({
+    required int fkUserId,
+    required String oldPassword,
+    required String newPassword,
+  }) async
+  {
+    try {
+      final queryParams = {
+        "FKUserID": fkUserId.toString(),
+        "OldPassword": oldPassword.toString(),
+        "NewPassword": newPassword.toString(),
+
+      };
+
+      final url = Uri.https(
+        "chatapi.partnersras.com",
+        "/api/ChangePassword",
+        queryParams,
+      );
+
+      print("📤 FINAL URL: $url");
+
+      final response = await http.get(
+        url,
+        headers: {"ApiToken": ApiUrls.apiToken},
+      )
+          .timeout(const Duration(seconds: 15));
+
+      print("📥 STATUS: ${response.statusCode}");
+
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        return ChangePasswordResponse.fromJson(jsonDecode(response.body));
+      }
+    } catch (e) {
+      print("❌ FetchLeads Error: $e");
+    }
+
+    return null;
+  }
 
 
 

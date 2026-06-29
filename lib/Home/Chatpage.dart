@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import '../Controller/ShareController.dart';
 import '../Controller/authController.dart';
 import '../Controller/chatController.dart';
 import '../api/api.dart';
@@ -52,7 +53,7 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
 
   final textCtrl = TextEditingController();
   final scrollCtrl = ScrollController();
-
+  final shareController = Get.find<ShareController>();
   @override
 
   Future<File> compressImage(File file) async {
@@ -85,29 +86,157 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
       snackPosition: SnackPosition.BOTTOM,
     );
   }
+
+  List<File> sharedImages = [];
+  // void initState() {
+  //   super.initState();
+  //   final AuthController authController = Get.find<AuthController>();
+  //   if (shareController.sharedFilePath.value.isNotEmpty) {
+  //
+  //     sharedImage = File(shareController.sharedFilePath.value);
+  //
+  //   }
+  //   chat = Get.put(ChatController());
+  //   chat.ticketId.value = "";
+  //   chat.leadId.value = widget.leadId;
+  //   // 👇 Important Fix
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     authController.currentOpenLeadId.value = widget.leadId;
+  //     authController.currentUserId.value = widget.agentId.toString();
+  //     authController.readFunction(
+  //       FKLeadID: widget.leadId.toString(),
+  //       FKUserID: widget.agentId.toString(),
+  //     );
+  //
+  //     chat.initChat(
+  //       leadId: widget.leadId,
+  //       companyId: widget.companyId,
+  //       agentId: widget.agentId,
+  //       productId: widget.productId,
+  //     );
+  //
+  //   });
+  //
+  //   ever(chat.messages, (_) => scrollBottom());
+  // }
+  @override
+  // void initState() {
+  //   super.initState();
+  //
+  //   final AuthController authController = Get.find<AuthController>();
+  //
+  //   /// 🔴 If image already shared
+  //   // if (shareController.sharedFilePath.value.isNotEmpty) {
+  //   //   sharedImage = File(shareController.sharedFilePath.value);
+  //   // }
+  //   //
+  //   // /// 🔴 Listen if share comes later
+  //   // ever(shareController.sharedFilePath, (path) {
+  //   //   if (path.isNotEmpty) {
+  //   //     setState(() {
+  //   //       sharedImage = File(path);
+  //   //     });
+  //   //
+  //   //     print("Chat received shared image: $path");
+  //   //   }
+  //   // });
+  //   if (shareController.sharedFilePaths.isNotEmpty) {
+  //     sharedImages = shareController.sharedFilePaths
+  //         .map((path) => File(path))
+  //         .toList();
+  //   }
+  //
+  //   ever<List<String>>(shareController.sharedFilePaths, (paths) {
+  //     if (!mounted) return;
+  //
+  //     WidgetsBinding.instance.addPostFrameCallback((_) {
+  //       if (!mounted) return;
+  //       sharedImages = paths.map<File>((path) => File(path)).toList();
+  //       setState(() {});
+  //     });
+  //
+  //     print("Chat received shared images: ${paths.length}");
+  //   });
+  //
+  //   // ever<List<String>>(shareController.sharedFilePaths, (paths) {
+  //   //   if (!mounted) return; // 🔥 MOST IMPORTANT
+  //   //
+  //   //   if (paths.isNotEmpty) {
+  //   //     setState(() {
+  //   //       sharedImages =
+  //   //           paths.map<File>((path) => File(path)).toList();
+  //   //     });
+  //   //   }
+  //   //   else {
+  //   //     setState(() {
+  //   //       sharedImages = [];
+  //   //     });
+  //   //   }
+  //   //
+  //   //   print("Chat received shared images: ${paths.length}");
+  //   // });
+  //   chat = Get.put(ChatController());
+  //   chat.ticketId.value = "";
+  //   chat.leadId.value = widget.leadId;
+  //
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     authController.currentOpenLeadId.value = widget.leadId;
+  //     authController.currentUserId.value = widget.agentId.toString();
+  //
+  //     chat.initChat(
+  //       leadId: widget.leadId,
+  //       companyId: widget.companyId,
+  //       agentId: widget.agentId,
+  //       productId: widget.productId,
+  //     );
+  //   });
+  //
+  //   ever(chat.messages, (_) => scrollBottom());
+  // }
+  @override
   void initState() {
     super.initState();
+
     final AuthController authController = Get.find<AuthController>();
 
+    if (shareController.sharedFilePaths.isNotEmpty) {
+      sharedImages = shareController.sharedFilePaths
+          .map((path) => File(path))
+          .toList();
+    }
+
+    ever<List<String>>(shareController.sharedFilePaths, (paths) {
+      if (!mounted) return;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        sharedImages = paths.map<File>((path) => File(path)).toList();
+        setState(() {});
+      });
+    });
+
     chat = Get.put(ChatController());
-    chat.ticketId.value = "";
-    chat.leadId.value = widget.leadId;
-    // 👇 Important Fix
+
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      chat.ticketId.value = "";
+      chat.leadId.value = widget.leadId;
+
       authController.currentOpenLeadId.value = widget.leadId;
       authController.currentUserId.value = widget.agentId.toString();
+
+
+      /// ✅ First API load
       authController.readFunction(
         FKLeadID: widget.leadId.toString(),
         FKUserID: widget.agentId.toString(),
       );
-
       chat.initChat(
         leadId: widget.leadId,
         companyId: widget.companyId,
         agentId: widget.agentId,
         productId: widget.productId,
       );
-
     });
 
     ever(chat.messages, (_) => scrollBottom());
@@ -364,7 +493,7 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
           },
           child: CircleAvatar(
             radius: 26,
-            backgroundColor: const Color(0xFF5a6bb6),
+            backgroundColor: const Color(0xFF7FBBC5),
             child: Icon(icon, color: Colors.white),
           ),
         ),
@@ -420,7 +549,7 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
   Widget buildMessage(Map<String, dynamic> chat, {bool isLastFromSender = true}) {
     bool isMe = chat["isMe"];
     DateTime time = chat["time"];
-    Color bubbleColor = isMe ? Color(0xffbcc5ed).withOpacity(0.5) : Colors.white.withOpacity(0.5);
+    Color bubbleColor = isMe ? Color(0xFFC7E0EA).withOpacity(0.5) : Colors.white.withOpacity(0.5);
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -495,10 +624,10 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF202f66),
-                Color(0xFF2e448d),
-                Color(0xFF475594),
-                Color(0xFF5a6bb6),
+                Color(0xFF3E8E9C),
+                Color(0xFF5FA7B3),
+                Color(0xFF7FBBC5),
+                Color(0xFF9FD0D8),
               ],
             ),
           ),
@@ -516,9 +645,9 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
                       FKLeadID: widget.leadId.toString(),
                       FKUserID: widget.agentId.toString(),
                     );
-                    Get.back();
-                  },
-                  child: const Icon(Icons.arrow_back, color: Colors.white)),
+                    Get.back(result: true);
+                    },
+                  child: const Icon(Icons.arrow_back, color: Colors.black)),
               const SizedBox(width: 10),
               CircleAvatar(
                 radius: 25,
@@ -533,14 +662,14 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
+                  Text(widget.title, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600, fontSize: 18)),
 
                   Obx(() => Text(
                     chat.ticketId.value.isEmpty
                         ? "Ticket Id: N/A"
                         : "Ticket Id: ${chat.ticketId.value}",
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Colors.black87,
                       fontSize: 13,
                     ),
                   )),              ],
@@ -568,11 +697,328 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
 
             Column(
               children: [
+                // if (sharedImages != null)
+                //   Center(
+                //     child: Container(
+                //       height: 500,
+                //       margin: const EdgeInsets.all(10),
+                //       child: Stack(
+                //         children: [
+                //
+                //           // ClipRRect(
+                //           //   borderRadius: BorderRadius.circular(10),
+                //           //   child: Image.file(
+                //           //     sharedImages!,
+                //           //     height: 500,
+                //           //   ),
+                //           // ),
+                //           ListView.builder(
+                //             scrollDirection: Axis.horizontal,
+                //             itemCount: shareController.sharedFilePaths.length,
+                //             itemBuilder: (context, index) {
+                //
+                //               final file = File(shareController.sharedFilePaths[index]);
+                //
+                //               return Stack(
+                //                 children: [
+                //                   Container(
+                //                     margin: const EdgeInsets.all(8),
+                //                     child: ClipRRect(
+                //                       borderRadius: BorderRadius.circular(10),
+                //                       child: Image.file(
+                //                         file,
+                //                         height: 100,
+                //                         width: 100,
+                //                         fit: BoxFit.cover,
+                //                       ),
+                //                     ),
+                //                   ),
+                //
+                //                   Positioned(
+                //                     right: 0,
+                //                     child: InkWell(
+                //                       onTap: () {
+                //                         shareController.sharedFilePaths.removeAt(index);
+                //                       },
+                //                       child: const CircleAvatar(
+                //                         radius: 10,
+                //                         child: Icon(Icons.close, size: 12),
+                //                       ),
+                //                     ),
+                //                   )
+                //                 ],
+                //               );
+                //             },
+                //           ),
+                //
+                //           Positioned(
+                //             right: 0,
+                //             child: InkWell(
+                //               onTap: () {
+                //                 setState(() {
+                //                   sharedImages = null;
+                //                 });
+                //               },
+                //               child: const CircleAvatar(
+                //                 radius: 12,
+                //                 child: Icon(Icons.close, size: 14),
+                //               ),
+                //             ),
+                //           )
+                //         ],
+                //       ),
+                //     ),
+                //   ),
+                // Obx(() {
+                //   if (shareController.sharedFilePaths.isEmpty) {
+                //     return SizedBox(); // 🔥 pura UI hide
+                //   }
+                //
+                //   return Center(
+                //     child: Container(
+                //       height: 120,
+                //       margin: const EdgeInsets.all(10),
+                //       child: Stack(
+                //         children: [
+                //
+                //           /// ✅ IMAGE LIST
+                //           ListView.builder(
+                //             scrollDirection: Axis.horizontal,
+                //             itemCount: shareController.sharedFilePaths.length,
+                //             itemBuilder: (context, index) {
+                //
+                //               final file = File(shareController.sharedFilePaths[index]);
+                //
+                //               return Stack(
+                //                 children: [
+                //                   Container(
+                //                     margin: const EdgeInsets.all(8),
+                //                     child: ClipRRect(
+                //                       borderRadius: BorderRadius.circular(10),
+                //                       child: Image.file(
+                //                         file,
+                //                         height: 100,
+                //                         width: 100,
+                //                         fit: BoxFit.cover,
+                //                       ),
+                //                     ),
+                //                   ),
+                //
+                //                   /// ❌ REMOVE SINGLE IMAGE
+                //                   Positioned(
+                //                     right: 0,
+                //                     child: InkWell(
+                //                       onTap: () {
+                //                         shareController.sharedFilePaths.removeAt(index);
+                //                       },
+                //                       child: const CircleAvatar(
+                //                         radius: 10,
+                //                         child: Icon(Icons.close, size: 12),
+                //                       ),
+                //                     ),
+                //                   )
+                //                 ],
+                //               );
+                //             },
+                //           ),
+                //
+                //           /// 🔥 REMOVE ALL BUTTON
+                //           Positioned(
+                //             right: 0,
+                //             child: InkWell(
+                //               onTap: () {
+                //                 shareController.clear(); // ✅ correct
+                //               },
+                //               child: const CircleAvatar(
+                //                 radius: 12,
+                //                 child: Icon(Icons.close, size: 14),
+                //               ),
+                //             ),
+                //           )
+                //         ],
+                //       ),
+                //     ),
+                //   );
+                // }),
+                // if (sharedImages != null)
+                //   SizedBox(
+                //     //height: 120,
+                //     child: ListView.builder(
+                //       scrollDirection: Axis.horizontal,
+                //       itemCount: shareController.sharedFilePaths.length,
+                //       itemBuilder: (context, index) {
+                //
+                //         final file = File(shareController.sharedFilePaths[index]);
+                //
+                //         return Stack(
+                //           children: [
+                //             Container(
+                //               margin: const EdgeInsets.all(8),
+                //               child: ClipRRect(
+                //                 borderRadius: BorderRadius.circular(10),
+                //                 child: Image.file(
+                //                   file,
+                //                   height: 100,
+                //                   width: 100,
+                //                   fit: BoxFit.cover,
+                //                 ),
+                //               ),
+                //             ),
+                //
+                //             Positioned(
+                //               right: 0,
+                //               child: InkWell(
+                //                 onTap: () {
+                //                   shareController.sharedFilePaths.removeAt(index);
+                //                 },
+                //                 child: const CircleAvatar(
+                //                   radius: 10,
+                //                   child: Icon(Icons.close, size: 12),
+                //                 ),
+                //               ),
+                //             )
+                //           ],
+                //         );
+                //       },
+                //     ),
+                //   ),
+                Obx(() {
+                  final paths = shareController.sharedFilePaths;
+
+                  if (paths.isEmpty) return SizedBox.shrink();
+                  return Container(
+                    height: 230,
+                    color: Colors.white70,
+
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: ListView.builder(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: paths.length,
+                            itemBuilder: (context, index) {
+
+                              final path = paths[index];
+
+                              if (path.isEmpty) return const SizedBox();
+
+                              final file = File(path);
+
+                              return Stack(
+                                children: [
+                                  Container(
+                                    color: Colors.white70,
+                                    margin: const EdgeInsets.all(8),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.file(
+                                        file,
+                                        height: 200,
+                                        width: 200,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) =>
+                                        const Icon(Icons.broken_image),
+                                      ),
+                                    ),
+                                  ),
+
+                                  Positioned(
+                                    right: 10,
+                                    top: 10,
+                                    child: InkWell(
+                                      onTap: () {
+                                        Future.microtask(() {
+                                          shareController.sharedFilePaths.removeAt(index);
+                                        });
+                                      },
+                                      child: const Icon(Icons.close, size: 15),
+                                    ),
+                                  )
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+
+                        const Text(
+                          "Please click send button to upload files",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                        SizedBox(height: 10,)
+                      ],
+                    ),
+                  );
+                  //   Container(
+                  //   height: 210,
+                  //   color: Colors.grey.shade100,
+                  //   margin: const EdgeInsets.all(10),
+                  //   child: Column(
+                  //     children: [
+                  //       Flexible(
+                  //         child: ListView.builder(
+                  //           scrollDirection: Axis.horizontal,
+                  //           itemCount: paths.length,
+                  //           itemBuilder: (context, index) {
+                  //
+                  //             final path = paths[index];
+                  //
+                  //             if (path.isEmpty || !File(path).existsSync()) {
+                  //               return SizedBox();
+                  //             }
+                  //
+                  //             final file = File(path);
+                  //
+                  //             return Stack(
+                  //               children: [
+                  //                 Container(
+                  //                   color:Colors.white70,
+                  //                   margin: const EdgeInsets.all(8),
+                  //                   child: ClipRRect(
+                  //                     borderRadius: BorderRadius.circular(10),
+                  //                     child: Image.file(
+                  //                       file,
+                  //                       height: 200,
+                  //                       width: 200,
+                  //                       fit: BoxFit.contain,
+                  //                       errorBuilder: (_, __, ___) =>
+                  //                       const Icon(Icons.broken_image),
+                  //                     ),
+                  //                   ),
+                  //                 ),
+                  //
+                  //                 Positioned(
+                  //                   right: 10,
+                  //                   top:10,
+                  //                   child: InkWell(
+                  //                     onTap: () {
+                  //                       shareController.sharedFilePaths.removeAt(index);
+                  //                     },
+                  //                     child: Icon(Icons.close, size: 15),
+                  //                   ),
+                  //                 )
+                  //               ],
+                  //             );
+                  //           },
+                  //         ),
+                  //       ),
+                  //       Text(
+                  //         "Please send files to click send buttion",
+                  //         style: TextStyle(
+                  //             fontSize: 18,
+                  //             fontWeight: FontWeight.bold),
+                  //       ),
+                  //     ],
+                  //   ),
+                  // );
+                }),
                 Expanded(
                   child: Obx(() {
                     if (chat.loading.value) {
                       return const Center(
-                        child: CircularProgressIndicator( color: Color(0xFF2e448d),),
+                        child: CircularProgressIndicator( color: Color(0xFF7FBBC5),),
                       );
                     }
 
@@ -584,7 +1030,18 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
                         final m = chat.messages[i];
 
                         final String fromType = m["FromUserType"]?.toString() ?? "";
+
+                        //final String fromType = m["FKAgentID"]?.toString() ?? "";
+
                         final bool isMe = fromType == "F";
+
+                        //final bool isMe = fromType == widget.agentId.toString();
+                        // final bool isMe =
+                        //     widget.agentId.toString() ==
+                        //         m["FKAgentID"].toString();
+
+                        print("AgentID: ${widget.agentId}");
+                        print("PKUserID: ${m["FKAgentID"]}");
 
                         final String msgType =
                             m["MsgType"]?.toString().toUpperCase() ?? "";
@@ -594,6 +1051,11 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
 
                         final String msgDate =
                             m["MsgDate"]?.toString() ?? "";
+
+                        final String fromUserName =
+                            m["FromUserName"]?.toString() ?? "";
+                        final String toUserName =
+                            m["ToUserName"]?.toString() ?? "";
 
                         final bool isLastFromSender =
                             i == chat.messages.length - 1 ||
@@ -634,847 +1096,864 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
                         print("ALL MESSAGES: ${chat.messages}");
                         print("SINGLE MESSAGE: ${chat.messages[i]}");
                         return Align(
-                            alignment:
-                            isMe ? Alignment.centerRight : Alignment.centerLeft,
-                            child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                            Container(
-                            margin: const EdgeInsets.symmetric(
-                                vertical: 4, horizontal: 8),
-                            padding: const EdgeInsets.all(10),
-                            constraints:
-                            const BoxConstraints(maxWidth: 260),
-                            decoration: BoxDecoration(
-                              color: isMe
-                                  ? const Color(0xffbcc5ed)
-                                  .withOpacity(0.5)
-                                  : Colors.white.withOpacity(0.5),
-                              borderRadius:
-                              BorderRadius.circular(12),
-                            ),
-                            child: Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                                children: [
-                                if (msgType == "TEXT")
-                            GestureDetector(
-                            onTap: () {
-                          if (msgText.contains("http")) {
-                            openUrl(msgText); // link open
-                          }
-                        },
-                        onLongPress: () {
-                        Clipboard.setData(ClipboardData(text: msgText));
+                          alignment:
+                          isMe ? Alignment.centerRight : Alignment.centerLeft,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.symmetric(
+                                    vertical: 4, horizontal: 8),
+                                padding: const EdgeInsets.all(10),
+                                constraints:
+                                const BoxConstraints(maxWidth: 260),
+                                decoration: BoxDecoration(
+                                  color: isMe
+                                      ? const Color(0xFFC7E0EA)
+                                      .withOpacity(0.5)
+                                      : Colors.white.withOpacity(0.5),
+                                  borderRadius:
+                                  BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      fromUserName,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    SizedBox(
+                                      height: 2,
+                                    ),
+                                    if (msgType == "TEXT")
+                                      GestureDetector(
+                                        onTap: () {
+                                          if (msgText.contains("http")) {
+                                            openUrl(msgText); // link open
+                                          }
+                                        },
+                                        onLongPress: () {
+                                          Clipboard.setData(ClipboardData(text: msgText));
+                                        },
+                                        child: Text(
+                                          msgText,
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                            color: msgText.contains("http")
+                                                ? Colors.blue
+                                                : Colors.black,
+                                            decoration: msgText.contains("http")
+                                                ? TextDecoration.underline
+                                                : TextDecoration.none,
+                                          ),
+                                        ),
+                                      ),
 
-                        // Get.snackbar(
-                        //   "Copied",
-                        //   "Message copied",
-                        //   snackPosition: SnackPosition.BOTTOM,
-                        //   duration: Duration(seconds: 2),
-                        // );
-                        },
-                        child: Text(
-                        msgText,
-                        style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: msgText.contains("http")
-                        ? Colors.blue
-                            : Colors.black,
-                        decoration: msgText.contains("http")
-                        ? TextDecoration.underline
-                            : TextDecoration.none,
-                        ),
-                        ),
-                        ),
-                        /// ✅ TEXT MESSAGE
+                                    if (msgType == "FILE")
+                                    // if (isImage)
+                                    // Stack(
+                                    // alignment: Alignment.center,
+                                    // children: [
+                                    // GestureDetector(
+                                    // onTap: () async {
+                                    // RxDouble rotationAngle = 0.0.obs;
+                                    //
+                                    // Get.dialog(
+                                    // Scaffold(
+                                    // backgroundColor: Colors.black,
+                                    // body: SafeArea(
+                                    // child: Stack(
+                                    // children: [
+                                    //
+                                    // /// 🔍 Zoom + Rotate Image
+                                    // Center(
+                                    // child: Obx(() => InteractiveViewer(
+                                    // minScale: 0.8,
+                                    // maxScale: 4,
+                                    // child: Transform.rotate(
+                                    // angle: rotationAngle.value,
+                                    // child: Image.network(
+                                    // fileUrl,
+                                    // fit: BoxFit.contain,
+                                    //   errorBuilder: (_, __, ___) => const Icon(
+                                    // Icons.broken_image,
+                                    // color: Colors.white,
+                                    // size: 60,
+                                    // ),
+                                    // ),
+                                    // ),
+                                    // )),
+                                    // ),
+                                    //
+                                    // /// ⟳ Rotate Button
+                                    // Positioned(
+                                    // top: 10,
+                                    // right: 110,
+                                    // child: InkWell(
+                                    // onTap: () {
+                                    // rotationAngle.value += 1.57; // 90 degree
+                                    // },
+                                    // child: Container(
+                                    // padding: const EdgeInsets.all(8),
+                                    // decoration: BoxDecoration(
+                                    // color: Colors.black.withOpacity(0.6),
+                                    // shape: BoxShape.circle,
+                                    // ),
+                                    // child: const Icon(
+                                    // Icons.rotate_right,
+                                    // color: Colors.white,
+                                    // size: 26,
+                                    // ),
+                                    // ),
+                                    // ),
+                                    // ),
+                                    //
+                                    // /// ⬇ Download Button
+                                    // Positioned(
+                                    // top: 10,
+                                    // right: 60,
+                                    // child: Obx(() {
+                                    // bool isDownloading =
+                                    // chat.downloadingMsgId.value == m["PKID"];
+                                    //
+                                    // return InkWell(
+                                    // onTap: isDownloading
+                                    // ? null
+                                    //     : () async {
+                                    // await chat.downloadAndOpenFile(
+                                    // pkMsgId: m["PKID"],
+                                    // companyId: widget.companyId,
+                                    // );
+                                    // },
+                                    // child: Container(
+                                    // padding: const EdgeInsets.all(8),
+                                    // decoration: BoxDecoration(
+                                    // color: Colors.black.withOpacity(0.6),
+                                    // shape: BoxShape.circle,
+                                    // ),
+                                    // child: isDownloading
+                                    // ? const SizedBox(
+                                    // width: 26,
+                                    // height: 26,
+                                    // child: CircularProgressIndicator(
+                                    // strokeWidth: 2.5,
+                                    // color: Colors.white,
+                                    // ),
+                                    // )
+                                    //     : const Icon(
+                                    // Icons.download,
+                                    // color: Colors.white,
+                                    // size: 26,
+                                    // ),
+                                    // ),
+                                    // );
+                                    // }),
+                                    // ),
+                                    //
+                                    // /// ❌ Close Button
+                                    // Positioned(
+                                    // top: 10,
+                                    // right: 10,
+                                    // child: InkWell(
+                                    // onTap: () => Get.back(),
+                                    // child: Container(
+                                    // padding: const EdgeInsets.all(8),
+                                    // decoration: BoxDecoration(
+                                    // color: Colors.black.withOpacity(0.6),
+                                    // shape: BoxShape.circle,
+                                    // ),
+                                    // child: const Icon(
+                                    // Icons.close,
+                                    // color: Colors.white,
+                                    // size: 26,
+                                    // ),
+                                    // ),
+                                    // ),
+                                    // ),
+                                    // ],
+                                    // ),
+                                    // ),
+                                    // ),
+                                    // barrierColor: Colors.black87,
+                                    // barrierDismissible: true,
+                                    // );
+                                    //
+                                    // },
+                                    // child: ClipRRect(
+                                    // borderRadius: BorderRadius.circular(12),
+                                    // child: Image.network(
+                                    // fileUrl ?? "",
+                                    // height: 180,
+                                    // width: 180,
+                                    // fit: BoxFit.cover,
+                                    // errorBuilder: (_, __, ___)=>
+                                    // const Icon(Icons.broken_image, size: 80),
+                                    // ),
+                                    // ),
+                                    // ),
+                                    //
+                                    // // 🔹 Loader overlay
+                                    // Obx(() {
+                                    // final isDownloading = chat.downloadingMsgId.value == m["PKID"];
+                                    // if (!isDownloading) return const SizedBox.shrink();
+                                    //
+                                    // return Container(
+                                    // height: 180,
+                                    // width: 180,
+                                    // decoration: BoxDecoration(
+                                    // color: Colors.black45,
+                                    // borderRadius: BorderRadius.circular(12),
+                                    // ),
+                                    // child: const Center(
+                                    // child: CircularProgressIndicator(
+                                    // color: Colors.white,
+                                    // ),
+                                    // ),
+                                    // );
+                                    // }),
+                                    // ],
+                                    // )
+                                      if (isImage)
+                                        Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            GestureDetector(
+                                              onTap: () {
+                                                final imageMessages = chat.messages.where((msg) {
+                                                  final savedFile = msg["SavedFileName"] ?? "";
+                                                  final fileUrl = (msg["FileURL"] ?? msg["FileName"] ?? "").toString();
 
+                                                  final ext = savedFile.toString().contains(".")
+                                                      ? savedFile.toString().split(".").last.toLowerCase()
+                                                      : fileUrl.contains(".")
+                                                      ? fileUrl.split(".").last.toLowerCase()
+                                                      : "";
 
-                        /// ✅ FILE MESSAGE (Your Existing Code)
-                        if (msgType == "FILE")
-                        // if (isImage)
-                        // Stack(
-                        // alignment: Alignment.center,
-                        // children: [
-                        // GestureDetector(
-                        // onTap: () async {
-                        // RxDouble rotationAngle = 0.0.obs;
-                        //
-                        // Get.dialog(
-                        // Scaffold(
-                        // backgroundColor: Colors.black,
-                        // body: SafeArea(
-                        // child: Stack(
-                        // children: [
-                        //
-                        // /// 🔍 Zoom + Rotate Image
-                        // Center(
-                        // child: Obx(() => InteractiveViewer(
-                        // minScale: 0.8,
-                        // maxScale: 4,
-                        // child: Transform.rotate(
-                        // angle: rotationAngle.value,
-                        // child: Image.network(
-                        // fileUrl,
-                        // fit: BoxFit.contain,
-                        //   errorBuilder: (_, __, ___) => const Icon(
-                        // Icons.broken_image,
-                        // color: Colors.white,
-                        // size: 60,
-                        // ),
-                        // ),
-                        // ),
-                        // )),
-                        // ),
-                        //
-                        // /// ⟳ Rotate Button
-                        // Positioned(
-                        // top: 10,
-                        // right: 110,
-                        // child: InkWell(
-                        // onTap: () {
-                        // rotationAngle.value += 1.57; // 90 degree
-                        // },
-                        // child: Container(
-                        // padding: const EdgeInsets.all(8),
-                        // decoration: BoxDecoration(
-                        // color: Colors.black.withOpacity(0.6),
-                        // shape: BoxShape.circle,
-                        // ),
-                        // child: const Icon(
-                        // Icons.rotate_right,
-                        // color: Colors.white,
-                        // size: 26,
-                        // ),
-                        // ),
-                        // ),
-                        // ),
-                        //
-                        // /// ⬇ Download Button
-                        // Positioned(
-                        // top: 10,
-                        // right: 60,
-                        // child: Obx(() {
-                        // bool isDownloading =
-                        // chat.downloadingMsgId.value == m["PKID"];
-                        //
-                        // return InkWell(
-                        // onTap: isDownloading
-                        // ? null
-                        //     : () async {
-                        // await chat.downloadAndOpenFile(
-                        // pkMsgId: m["PKID"],
-                        // companyId: widget.companyId,
-                        // );
-                        // },
-                        // child: Container(
-                        // padding: const EdgeInsets.all(8),
-                        // decoration: BoxDecoration(
-                        // color: Colors.black.withOpacity(0.6),
-                        // shape: BoxShape.circle,
-                        // ),
-                        // child: isDownloading
-                        // ? const SizedBox(
-                        // width: 26,
-                        // height: 26,
-                        // child: CircularProgressIndicator(
-                        // strokeWidth: 2.5,
-                        // color: Colors.white,
-                        // ),
-                        // )
-                        //     : const Icon(
-                        // Icons.download,
-                        // color: Colors.white,
-                        // size: 26,
-                        // ),
-                        // ),
-                        // );
-                        // }),
-                        // ),
-                        //
-                        // /// ❌ Close Button
-                        // Positioned(
-                        // top: 10,
-                        // right: 10,
-                        // child: InkWell(
-                        // onTap: () => Get.back(),
-                        // child: Container(
-                        // padding: const EdgeInsets.all(8),
-                        // decoration: BoxDecoration(
-                        // color: Colors.black.withOpacity(0.6),
-                        // shape: BoxShape.circle,
-                        // ),
-                        // child: const Icon(
-                        // Icons.close,
-                        // color: Colors.white,
-                        // size: 26,
-                        // ),
-                        // ),
-                        // ),
-                        // ),
-                        // ],
-                        // ),
-                        // ),
-                        // ),
-                        // barrierColor: Colors.black87,
-                        // barrierDismissible: true,
-                        // );
-                        //
-                        // },
-                        // child: ClipRRect(
-                        // borderRadius: BorderRadius.circular(12),
-                        // child: Image.network(
-                        // fileUrl ?? "",
-                        // height: 180,
-                        // width: 180,
-                        // fit: BoxFit.cover,
-                        // errorBuilder: (_, __, ___)=>
-                        // const Icon(Icons.broken_image, size: 80),
-                        // ),
-                        // ),
-                        // ),
-                        //
-                        // // 🔹 Loader overlay
-                        // Obx(() {
-                        // final isDownloading = chat.downloadingMsgId.value == m["PKID"];
-                        // if (!isDownloading) return const SizedBox.shrink();
-                        //
-                        // return Container(
-                        // height: 180,
-                        // width: 180,
-                        // decoration: BoxDecoration(
-                        // color: Colors.black45,
-                        // borderRadius: BorderRadius.circular(12),
-                        // ),
-                        // child: const Center(
-                        // child: CircularProgressIndicator(
-                        // color: Colors.white,
-                        // ),
-                        // ),
-                        // );
-                        // }),
-                        // ],
-                        // )
-                        if (isImage)
-                        Stack(
-                        alignment: Alignment.center,
-                        children: [
-                        GestureDetector(
-                        onTap: () {
+                                                  return ["jpg","jpeg","png","gif","webp"].contains(ext);
+                                                }).toList();
 
-                        /// 🔹 Collect all image messages
-                        final imageMessages = chat.messages.where((msg) {
-                        final savedFile = msg["SavedFileName"] ?? "";
-                        final fileUrl = (msg["FileURL"] ?? msg["FileName"] ?? "").toString();
+                                                /// 🔹 Current image index
+                                                final startIndex =
+                                                imageMessages.indexWhere((img) => img["PKID"] == m["PKID"]);
 
-                        final ext = savedFile.toString().contains(".")
-                        ? savedFile.toString().split(".").last.toLowerCase()
-                            : fileUrl.contains(".")
-                        ? fileUrl.split(".").last.toLowerCase()
-                            : "";
+                                                PageController pageController =
+                                                PageController(initialPage: startIndex);
 
-                        return ["jpg","jpeg","png","gif","webp"].contains(ext);
-                        }).toList();
+                                                RxInt currentIndex = startIndex.obs;
+                                                RxDouble rotationAngle = 0.0.obs;
 
-                        /// 🔹 Current image index
-                        final startIndex =
-                        imageMessages.indexWhere((img) => img["PKID"] == m["PKID"]);
+                                                // Get.dialog(
+                                                // Scaffold(
+                                                // backgroundColor: Colors.black,
+                                                // body: SafeArea(
+                                                // child: Stack(
+                                                // children: [
+                                                //
+                                                // /// IMAGE SLIDER
+                                                // Center(
+                                                // child:  PageView.builder(
+                                                // controller: pageController,
+                                                // itemCount: imageMessages.length,
+                                                // onPageChanged: (i) {
+                                                // currentIndex.value = i;
+                                                // rotationAngle.value = 0;
+                                                // },
+                                                // itemBuilder: (_, index) {
+                                                //
+                                                // final img = imageMessages[index];
+                                                // final url =
+                                                // (img["FileURL"] ?? img["FileName"]).toString();
+                                                //
+                                                // return InteractiveViewer(
+                                                // minScale: 0.8,
+                                                // maxScale: 4,
+                                                // child: Transform.rotate(
+                                                // angle: rotationAngle.value,
+                                                // child: Image.network(
+                                                // url,
+                                                // fit: BoxFit.contain,
+                                                // errorBuilder: (_, __, ___) => const Icon(
+                                                // Icons.broken_image,
+                                                // color: Colors.white,
+                                                // size: 60,
+                                                // ),
+                                                // ),
+                                                // ),
+                                                // );
+                                                // },
+                                                // )),
+                                                //
+                                                //
+                                                //
+                                                // /// IMAGE COUNTER
+                                                // Positioned(
+                                                // top: 12,
+                                                // left: 20,
+                                                // child: Obx(() => Text(
+                                                // "${currentIndex.value + 1} / ${imageMessages.length}",
+                                                // style: const TextStyle(
+                                                // color: Colors.white,
+                                                // fontSize: 16,
+                                                // fontWeight: FontWeight.w500,
+                                                // ),
+                                                // )),
+                                                // ),
+                                                //
+                                                // /// ROTATE BUTTON
+                                                // Positioned(
+                                                // top: 10,
+                                                // right: 110,
+                                                // child: InkWell(
+                                                // onTap: () {
+                                                // rotationAngle.value += 1.57;
+                                                // },
+                                                // child: Container(
+                                                // padding: const EdgeInsets.all(8),
+                                                // decoration: BoxDecoration(
+                                                // color: Colors.black.withOpacity(0.6),
+                                                // shape: BoxShape.circle,
+                                                // ),
+                                                // child: const Icon(
+                                                // Icons.rotate_right,
+                                                // color: Colors.white,
+                                                // size: 26,
+                                                // ),
+                                                // ),
+                                                // ),
+                                                // ),
+                                                //
+                                                // /// DOWNLOAD BUTTON
+                                                // Positioned(
+                                                // top: 10,
+                                                // right: 60,
+                                                // child: Obx(() {
+                                                //
+                                                // bool isDownloading =
+                                                // chat.downloadingMsgId.value ==
+                                                // imageMessages[currentIndex.value]["PKID"];
+                                                //
+                                                // return InkWell(
+                                                // onTap: isDownloading
+                                                // ? null
+                                                //     : () async {
+                                                //
+                                                // await chat.downloadAndOpenFile(
+                                                // pkMsgId:
+                                                // imageMessages[currentIndex.value]["PKID"],
+                                                // companyId: widget.companyId,
+                                                //   fileName: m["OriginalFileName"],
+                                                //
+                                                // );
+                                                // },
+                                                // child: Container(
+                                                // padding: const EdgeInsets.all(8),
+                                                // decoration: BoxDecoration(
+                                                // color: Colors.black.withOpacity(0.6),
+                                                // shape: BoxShape.circle,
+                                                // ),
+                                                // child: isDownloading
+                                                // ? const SizedBox(
+                                                // width: 26,
+                                                // height: 26,
+                                                // child: CircularProgressIndicator(
+                                                // strokeWidth: 2.5,
+                                                // color: Colors.white,
+                                                // ),
+                                                // )
+                                                //     : const Icon(
+                                                // Icons.download,
+                                                // color: Colors.white,
+                                                // size: 26,
+                                                // ),
+                                                // ),
+                                                // );
+                                                // }),
+                                                // ),
+                                                //
+                                                // /// CLOSE BUTTON
+                                                // Positioned(
+                                                // top: 10,
+                                                // right: 10,
+                                                // child: InkWell(
+                                                // onTap: () => Get.back(),
+                                                // child: Container(
+                                                // padding: const EdgeInsets.all(8),
+                                                // decoration: BoxDecoration(
+                                                // color: Colors.black.withOpacity(0.6),
+                                                // shape: BoxShape.circle,
+                                                // ),
+                                                // child: const Icon(
+                                                // Icons.close,
+                                                // color: Colors.white,
+                                                // size: 26,
+                                                // ),
+                                                // ),
+                                                // ),
+                                                // ),
+                                                // ],
+                                                // ),
+                                                // ),
+                                                // ),
+                                                // barrierColor: Colors.black87,
+                                                // barrierDismissible: true,
+                                                // );
+                                                Get.dialog(
+                                                  Scaffold(
+                                                    backgroundColor: Colors.black,
+                                                    body: SafeArea(
+                                                      child: Stack(
+                                                        children: [
+                                                          Center(
+                                                            child: PageView.builder(
+                                                              controller: pageController,
+                                                              itemCount: imageMessages.length,
+                                                              onPageChanged: (i) {
+                                                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                                  currentIndex.value = i;
+                                                                  rotationAngle.value = 0;
+                                                                });
+                                                              },
+                                                              itemBuilder: (_, index) {
+                                                                final img = imageMessages[index];
+                                                                final url = (img["FileURL"] ?? img["FileName"]).toString();
 
-                        PageController pageController =
-                        PageController(initialPage: startIndex);
+                                                                return InteractiveViewer(
+                                                                  minScale: 0.8,
+                                                                  maxScale: 4,
+                                                                  child: Obx(() => Transform.rotate(
+                                                                    angle: rotationAngle.value,
+                                                                    child: Image.network(
+                                                                      url,
+                                                                      fit: BoxFit.contain,
+                                                                      errorBuilder: (_, __, ___) => const Icon(
+                                                                        Icons.broken_image,
+                                                                        color: Colors.white,
+                                                                        size: 60,
+                                                                      ),
+                                                                    ),
+                                                                  )),
+                                                                );
+                                                              },
+                                                            ),
+                                                          ),
+                                                          // Obx(() => Center(
+                                                          //   child: PageView.builder(
+                                                          //     controller: pageController,
+                                                          //     itemCount: imageMessages.length,
+                                                          //     onPageChanged: (i) {
+                                                          //       currentIndex.value = i;
+                                                          //       rotationAngle.value = 0;
+                                                          //     },
+                                                          //     itemBuilder: (_, index) {
+                                                          //       final img = imageMessages[index];
+                                                          //       final url = (img["FileURL"] ?? img["FileName"]).toString();
+                                                          //
+                                                          //       return InteractiveViewer(
+                                                          //         minScale: 0.8,
+                                                          //         maxScale: 4,
+                                                          //         child: Transform.rotate(
+                                                          //           angle: rotationAngle.value,
+                                                          //           child: Image.network(
+                                                          //             url,
+                                                          //             fit: BoxFit.contain,
+                                                          //             errorBuilder: (_, __, ___) => const Icon(
+                                                          //               Icons.broken_image,
+                                                          //               color: Colors.white,
+                                                          //               size: 60,
+                                                          //             ),
+                                                          //           ),
+                                                          //         ),
+                                                          //       );
+                                                          //     },
+                                                          //   ),
+                                                          // )),
 
-                        RxInt currentIndex = startIndex.obs;
-                        RxDouble rotationAngle = 0.0.obs;
+                                                          Positioned(
+                                                            top: 12,
+                                                            left: 20,
+                                                            child: Obx(() => Text(
+                                                              "${currentIndex.value + 1} / ${imageMessages.length}",
+                                                              style: const TextStyle(
+                                                                color: Colors.white,
+                                                                fontSize: 16,
+                                                                fontWeight: FontWeight.w500,
+                                                              ),
+                                                            )),
+                                                          ),
 
-                        // Get.dialog(
-                        // Scaffold(
-                        // backgroundColor: Colors.black,
-                        // body: SafeArea(
-                        // child: Stack(
-                        // children: [
-                        //
-                        // /// IMAGE SLIDER
-                        // Center(
-                        // child:  PageView.builder(
-                        // controller: pageController,
-                        // itemCount: imageMessages.length,
-                        // onPageChanged: (i) {
-                        // currentIndex.value = i;
-                        // rotationAngle.value = 0;
-                        // },
-                        // itemBuilder: (_, index) {
-                        //
-                        // final img = imageMessages[index];
-                        // final url =
-                        // (img["FileURL"] ?? img["FileName"]).toString();
-                        //
-                        // return InteractiveViewer(
-                        // minScale: 0.8,
-                        // maxScale: 4,
-                        // child: Transform.rotate(
-                        // angle: rotationAngle.value,
-                        // child: Image.network(
-                        // url,
-                        // fit: BoxFit.contain,
-                        // errorBuilder: (_, __, ___) => const Icon(
-                        // Icons.broken_image,
-                        // color: Colors.white,
-                        // size: 60,
-                        // ),
-                        // ),
-                        // ),
-                        // );
-                        // },
-                        // )),
-                        //
-                        //
-                        //
-                        // /// IMAGE COUNTER
-                        // Positioned(
-                        // top: 12,
-                        // left: 20,
-                        // child: Obx(() => Text(
-                        // "${currentIndex.value + 1} / ${imageMessages.length}",
-                        // style: const TextStyle(
-                        // color: Colors.white,
-                        // fontSize: 16,
-                        // fontWeight: FontWeight.w500,
-                        // ),
-                        // )),
-                        // ),
-                        //
-                        // /// ROTATE BUTTON
-                        // Positioned(
-                        // top: 10,
-                        // right: 110,
-                        // child: InkWell(
-                        // onTap: () {
-                        // rotationAngle.value += 1.57;
-                        // },
-                        // child: Container(
-                        // padding: const EdgeInsets.all(8),
-                        // decoration: BoxDecoration(
-                        // color: Colors.black.withOpacity(0.6),
-                        // shape: BoxShape.circle,
-                        // ),
-                        // child: const Icon(
-                        // Icons.rotate_right,
-                        // color: Colors.white,
-                        // size: 26,
-                        // ),
-                        // ),
-                        // ),
-                        // ),
-                        //
-                        // /// DOWNLOAD BUTTON
-                        // Positioned(
-                        // top: 10,
-                        // right: 60,
-                        // child: Obx(() {
-                        //
-                        // bool isDownloading =
-                        // chat.downloadingMsgId.value ==
-                        // imageMessages[currentIndex.value]["PKID"];
-                        //
-                        // return InkWell(
-                        // onTap: isDownloading
-                        // ? null
-                        //     : () async {
-                        //
-                        // await chat.downloadAndOpenFile(
-                        // pkMsgId:
-                        // imageMessages[currentIndex.value]["PKID"],
-                        // companyId: widget.companyId,
-                        //   fileName: m["OriginalFileName"],
-                        //
-                        // );
-                        // },
-                        // child: Container(
-                        // padding: const EdgeInsets.all(8),
-                        // decoration: BoxDecoration(
-                        // color: Colors.black.withOpacity(0.6),
-                        // shape: BoxShape.circle,
-                        // ),
-                        // child: isDownloading
-                        // ? const SizedBox(
-                        // width: 26,
-                        // height: 26,
-                        // child: CircularProgressIndicator(
-                        // strokeWidth: 2.5,
-                        // color: Colors.white,
-                        // ),
-                        // )
-                        //     : const Icon(
-                        // Icons.download,
-                        // color: Colors.white,
-                        // size: 26,
-                        // ),
-                        // ),
-                        // );
-                        // }),
-                        // ),
-                        //
-                        // /// CLOSE BUTTON
-                        // Positioned(
-                        // top: 10,
-                        // right: 10,
-                        // child: InkWell(
-                        // onTap: () => Get.back(),
-                        // child: Container(
-                        // padding: const EdgeInsets.all(8),
-                        // decoration: BoxDecoration(
-                        // color: Colors.black.withOpacity(0.6),
-                        // shape: BoxShape.circle,
-                        // ),
-                        // child: const Icon(
-                        // Icons.close,
-                        // color: Colors.white,
-                        // size: 26,
-                        // ),
-                        // ),
-                        // ),
-                        // ),
-                        // ],
-                        // ),
-                        // ),
-                        // ),
-                        // barrierColor: Colors.black87,
-                        // barrierDismissible: true,
-                        // );
-                        Get.dialog(
-                          Scaffold(
-                            backgroundColor: Colors.black,
-                            body: SafeArea(
-                              child: Stack(
-                                children: [
-                                  /// 🔹 PageView for multiple images
-                                  Center(
-                                    child: PageView.builder(
-                                      controller: pageController,
-                                      itemCount: imageMessages.length,
-                                      onPageChanged: (i) {
-                                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                                          currentIndex.value = i;
-                                          rotationAngle.value = 0;
-                                        });
-                                      },
-                                      itemBuilder: (_, index) {
-                                        final img = imageMessages[index];
-                                        final url = (img["FileURL"] ?? img["FileName"]).toString();
+                                                          Positioned(
+                                                            top: 10,
+                                                            right: 110,
+                                                            child: InkWell(
+                                                              onTap: () {
+                                                                rotationAngle.value += 1.57; // rotate 90 degree
+                                                              },
+                                                              child: Container(
+                                                                padding: const EdgeInsets.all(8),
+                                                                decoration: BoxDecoration(
+                                                                  color: Colors.black.withOpacity(0.6),
+                                                                  shape: BoxShape.circle,
+                                                                ),
+                                                                child: const Icon(
+                                                                  Icons.rotate_right,
+                                                                  color: Colors.white,
+                                                                  size: 26,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
 
-                                        return InteractiveViewer(
-                                          minScale: 0.8,
-                                          maxScale: 4,
-                                          child: Obx(() => Transform.rotate(
-                                            angle: rotationAngle.value,
-                                            child: Image.network(
-                                              url,
-                                              fit: BoxFit.contain,
-                                              errorBuilder: (_, __, ___) => const Icon(
-                                                Icons.broken_image,
-                                                color: Colors.white,
-                                                size: 60,
+                                                          Positioned(
+                                                            top: 10,
+                                                            right: 60,
+                                                            child: Obx(() {
+                                                              bool isDownloading = chat.downloadingMsgId.value ==
+                                                                  imageMessages[currentIndex.value]["PKID"];
+
+                                                              return InkWell(
+                                                                onTap: isDownloading
+                                                                    ? null
+                                                                    : () async {
+                                                                  await chat.downloadAndOpenFile(
+                                                                    pkMsgId:
+                                                                    imageMessages[currentIndex.value]["PKID"],
+                                                                    companyId: widget.companyId,
+                                                                    fileName: imageMessages[currentIndex.value]
+                                                                    ["OriginalFileName"],
+                                                                  );
+                                                                },
+                                                                child: Container(
+                                                                  padding: const EdgeInsets.all(8),
+                                                                  decoration: BoxDecoration(
+                                                                    color: Colors.black.withOpacity(0.6),
+                                                                    shape: BoxShape.circle,
+                                                                  ),
+                                                                  child: isDownloading
+                                                                      ? const SizedBox(
+                                                                    width: 26,
+                                                                    height: 26,
+                                                                    child: CircularProgressIndicator(
+                                                                      strokeWidth: 2.5,
+                                                                      color: Colors.white,
+                                                                    ),
+                                                                  )
+                                                                      : const Icon(
+                                                                    Icons.download,
+                                                                    color: Colors.white,
+                                                                    size: 26,
+                                                                  ),
+                                                                ),
+                                                              );
+                                                            }),
+                                                          ),
+
+                                                          Positioned(
+                                                            top: 10,
+                                                            right: 10,
+                                                            child: InkWell(
+                                                              onTap: () => Get.back(),
+                                                              child: Container(
+                                                                padding: const EdgeInsets.all(8),
+                                                                decoration: BoxDecoration(
+                                                                  color: Colors.black.withOpacity(0.6),
+                                                                  shape: BoxShape.circle,
+                                                                ),
+                                                                child: const Icon(
+                                                                  Icons.close,
+                                                                  color: Colors.white,
+                                                                  size: 26,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  barrierColor: Colors.black87,
+                                                  barrierDismissible: true,
+                                                );
+                                              },
+
+                                              child: ClipRRect(
+                                                borderRadius: BorderRadius.circular(12),
+                                                child: Image.network(
+                                                  fileUrl,
+                                                  height: 180,
+                                                  width: 180,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) =>
+                                                  const Icon(Icons.broken_image, size: 80),
+                                                ),
                                               ),
                                             ),
-                                          )),
-                                        );
-                                      },
-                                    ),
-                                  ),
 
-                                  /// 🔹 Image counter
-                                  Positioned(
-                                    top: 12,
-                                    left: 20,
-                                    child: Obx(() => Text(
-                                      "${currentIndex.value + 1} / ${imageMessages.length}",
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    )),
-                                  ),
+                                            /// DOWNLOAD LOADER OVERLAY
+                                            Obx(() {
+                                              final isDownloading =
+                                                  chat.downloadingMsgId.value == m["PKID"];
+                                              if (!isDownloading) return const SizedBox.shrink();
 
-                                  /// 🔹 Rotate button
-                                  Positioned(
-                                    top: 10,
-                                    right: 110,
-                                    child: InkWell(
-                                      onTap: () {
-                                        rotationAngle.value += 1.57; // rotate 90 degree
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.6),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.rotate_right,
-                                          color: Colors.white,
-                                          size: 26,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                              return Container(
+                                                height: 180,
+                                                width: 180,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black45,
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                                child: const Center(
+                                                  child: CircularProgressIndicator(
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              );
+                                            }),
+                                          ],
+                                        )
+                                      //                                     GestureDetector(
+                                      // onTap: () async {
+                                      // await chat.downloadAndOpenFile(
+                                      // pkMsgId: m["PKID"],
+                                      // companyId: widget.companyId,
+                                      // );
+                                      // },
+                                      // child: ClipRRect(
+                                      // borderRadius: BorderRadius.circular(12),
+                                      // child: Image.network(
+                                      //   fileUrl ?? "",
+                                      // height: 180,
+                                      // width: 180,
+                                      // fit: BoxFit.cover,
+                                      // errorBuilder: (, _, _) =>
+                                      // const Icon(Icons.broken_image, size: 80),
+                                      // ),
+                                      // ),
+                                      // )
+                                      else
+                                        Obx(() {
+                                          final isDownloading =
+                                              chat.downloadingMsgId.value.toString() == m["PKID"]?.toString();
 
-                                  /// 🔹 Download button
-                                  Positioned(
-                                    top: 10,
-                                    right: 60,
-                                    child: Obx(() {
-                                      bool isDownloading = chat.downloadingMsgId.value ==
-                                          imageMessages[currentIndex.value]["PKID"];
+                                          return GestureDetector(
+                                            onTap: isDownloading
+                                                ? null
+                                                : () async {
+                                              await chat.downloadAndOpenFile(
+                                                pkMsgId: m["PKID"],
+                                                companyId: widget.companyId,
+                                                fileName: m["OriginalFileName"],
+                                              );
+                                            },
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.insert_drive_file,
+                                                  color: Color(0xFF7FBBC5),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    fileName.isNotEmpty ? fileName : "File",
+                                                    style: const TextStyle(
+                                                      color: Colors.black,
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
 
-                                      return InkWell(
-                                        onTap: isDownloading
-                                            ? null
-                                            : () async {
-                                          await chat.downloadAndOpenFile(
-                                            pkMsgId:
-                                            imageMessages[currentIndex.value]["PKID"],
-                                            companyId: widget.companyId,
-                                            fileName: imageMessages[currentIndex.value]
-                                            ["OriginalFileName"],
-                                          );
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withOpacity(0.6),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: isDownloading
-                                              ? const SizedBox(
-                                            width: 26,
-                                            height: 26,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.5,
-                                              color: Colors.white,
+                                                Container(
+                                                  width: 26,
+                                                  height: 26,
+                                                  alignment: Alignment.center,
+                                                  child: isDownloading
+                                                      ? const SizedBox(
+                                                    width: 20,
+                                                    height: 20,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2.5,
+                                                      color: Color(0xFF7FBBC5),
+                                                    ),
+                                                  )
+                                                      : const Icon(
+                                                    Icons.download,
+                                                    color: Color(0xFF7FBBC5),
+                                                    size: 26,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                          )
-                                              : const Icon(
-                                            Icons.download,
-                                            color: Colors.white,
-                                            size: 26,
-                                          ),
+                                          );
+                                        })
+                                    //                                     Row(
+                                    // mainAxisSize: MainAxisSize.min,
+                                    // children: [
+                                    // const Icon(
+                                    // Icons.insert_drive_file,
+                                    // color: Color(0xFF7FBBC5),
+                                    // ),
+                                    //
+                                    // const SizedBox(width: 6),
+                                    //
+                                    // Flexible(
+                                    // child: Text(
+                                    // fileName.isNotEmpty ? fileName : "File",
+                                    // style: const TextStyle(
+                                    // color: Colors.black,
+                                    // fontWeight: FontWeight.w500,
+                                    // ),
+                                    // overflow: TextOverflow.ellipsis,
+                                    // ),
+                                    // ),
+                                    //
+                                    // const SizedBox(width: 6),
+                                    //
+                                    // Obx(() {
+                                    // final isDownloading =
+                                    // chat.downloadingMsgId.value.toString() ==
+                                    // m["PKID"]?.toString();
+                                    //
+                                    //
+                                    //
+                                    // return InkWell(
+                                    // onTap: () async {
+                                    // await chat.downloadAndOpenFile(
+                                    // pkMsgId: m["PKID"],
+                                    // companyId: widget.companyId,
+                                    // );
+                                    // },
+                                    // child: const Icon(
+                                    // Icons.download,
+                                    // color: Color(0xFF7FBBC5),
+                                    // ),
+                                    // );
+                                    // }),
+                                    // ],
+                                    // )
+                                    // Row(
+                                    //   mainAxisSize: MainAxisSize.min,
+                                    //   children: [
+                                    //     const Icon(Icons.insert_drive_file,
+                                    //         color: Color(0xFF7FBBC5)),
+                                    //     const SizedBox(width: 6),
+                                    //
+                                    //     Flexible(
+                                    //       child: Text(
+                                    //         (m["OriginalFileName"] != null &&
+                                    //             m["OriginalFileName"].toString().isNotEmpty)
+                                    //             ? m["OriginalFileName"].toString()
+                                    //             : "File",
+                                    //         style: const TextStyle(
+                                    //           color: Colors.black,
+                                    //           fontWeight: FontWeight.w500,
+                                    //         ),
+                                    //         overflow: TextOverflow.ellipsis,
+                                    //       ),
+                                    //     ),
+                                    //
+                                    //     const SizedBox(width: 6),
+                                    //     Obx(() {
+                                    //       final isDownloading =
+                                    //           chat.downloadingMsgId.value?.toString() ==
+                                    //               m["PKID"]?.toString();
+                                    //
+                                    //       return InkWell(
+                                    //         onTap: isDownloading
+                                    //             ? null
+                                    //             : () async {
+                                    //           await chat.downloadAndOpenFile(
+                                    //             pkMsgId: m["PKID"],
+                                    //             companyId: widget.companyId,
+                                    //           );
+                                    //         },
+                                    //         child: const Icon(
+                                    //           Icons.download,
+                                    //           color: Color(0xFF7FBBC5),
+                                    //         ),
+                                    //       );
+                                    //     }),
+                                    //     // Obx(() => InkWell(
+                                    //     //   onTap: chat.downloadingMsgId.value ==
+                                    //     //       m["PKID"]
+                                    //     //       ? null
+                                    //     //       : () async {
+                                    //     //     await chat.downloadAndOpenFile(
+                                    //     //       pkMsgId: m["PKID"],
+                                    //     //       companyId: widget.companyId,
+                                    //     //     );
+                                    //     //   },
+                                    //     //   child: chat.downloadingMsgId.value == m["PKID"]
+                                    //     //       ? const SizedBox(
+                                    //     //     height: 18,
+                                    //     //     width: 18,
+                                    //     //     child:
+                                    //     //     CircularProgressIndicator(
+                                    //     //       strokeWidth: 8,
+                                    //     //       color: Color(0xFF7FBBC5),
+                                    //     //     ),
+                                    //     //   )
+                                    //     //       : const Icon(
+                                    //     //     Icons.download,
+                                    //     //     color: Color(0xFF7FBBC5),
+                                    //     //   ),
+                                    //     // )),
+                                    //   ],
+                                    // ),
+                                    else
+                                      const SizedBox(height: 4),
+                                    if (m["isUploading"] == true)
+                                      Text(
+                                        "Uploading...",
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontStyle: FontStyle.italic,
                                         ),
-                                      );
-                                    }),
-                                  ),
-
-                                  /// 🔹 Close button
-                                  Positioned(
-                                    top: 10,
-                                    right: 10,
-                                    child: InkWell(
-                                      onTap: () => Get.back(),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.6),
-                                          shape: BoxShape.circle,
+                                      )
+                                    else  if (m["isSending"] == true)
+                                      Text(
+                                        "Sending...",
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontStyle: FontStyle.italic,
                                         ),
-                                        child: const Icon(
-                                          Icons.close,
-                                          color: Colors.white,
-                                          size: 26,
-                                        ),
+                                      )
+                                    else
+                                      Text(
+                                        m["MsgDate"] ?? "",
+                                        style: const TextStyle(fontSize: 12),
                                       ),
+                                    // Text(
+                                    //   msgDate,
+                                    //   style: const TextStyle(
+                                    //     fontSize: 12,
+                                    //     color: Colors.grey,
+                                    //   ),
+                                    // ),
+                                  ],
+                                ),
+                              ),
+                              if (isLastFromSender)
+                                Positioned(
+                                  bottom: 6,
+                                  left: isMe ? null : 2,
+                                  right: isMe ? 2 : null,
+                                  child: CustomPaint(
+                                    size: const Size(12, 14),
+                                    painter: BubbleTailPainter(
+                                      isMe: isMe,
+                                      color: isMe
+                                          ? const Color(0xFFC7E0EA)
+                                          .withOpacity(0.5)
+                                          : Colors.white.withOpacity(0.5),
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
+                                ),
+                            ],
                           ),
-                          barrierColor: Colors.black87,
-                          barrierDismissible: true,
-                        );
-                        },
-
-                        /// CHAT IMAGE
-                        child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                        fileUrl,
-                        height: 180,
-                        width: 180,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.broken_image, size: 80),
-                        ),
-                        ),
-                        ),
-
-                        /// DOWNLOAD LOADER OVERLAY
-                        Obx(() {
-                        final isDownloading =
-                        chat.downloadingMsgId.value == m["PKID"];
-                        if (!isDownloading) return const SizedBox.shrink();
-
-                        return Container(
-                        height: 180,
-                        width: 180,
-                        decoration: BoxDecoration(
-                        color: Colors.black45,
-                        borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Center(
-                        child: CircularProgressIndicator(
-                        color: Colors.white,
-                        ),
-                        ),
-                        );
-                        }),
-                        ],
-                        )
-                        //                                     GestureDetector(
-                        // onTap: () async {
-                        // await chat.downloadAndOpenFile(
-                        // pkMsgId: m["PKID"],
-                        // companyId: widget.companyId,
-                        // );
-                        // },
-                        // child: ClipRRect(
-                        // borderRadius: BorderRadius.circular(12),
-                        // child: Image.network(
-                        //   fileUrl ?? "",
-                        // height: 180,
-                        // width: 180,
-                        // fit: BoxFit.cover,
-                        // errorBuilder: (, _, _) =>
-                        // const Icon(Icons.broken_image, size: 80),
-                        // ),
-                        // ),
-                        // )
-                        else Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                        const Icon(
-                        Icons.insert_drive_file,
-                        color: Color(0xFF2e448d),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                        child: Text(
-                        fileName.isNotEmpty ? fileName : "File",
-                        style: const TextStyle(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        ),
-                        ),
-                        const SizedBox(width: 6),
-                        Obx(() {
-                        // Check if this file is being downloaded
-                        final isDownloading =
-                        chat.downloadingMsgId.value.toString() == m["PKID"]?.toString();
-
-                        return InkWell(
-                        onTap: isDownloading
-                        ? null // Disable button while downloading
-                            : () async {
-                        await chat.downloadAndOpenFile(
-                        pkMsgId: m["PKID"],
-                        companyId: widget.companyId,
-                          fileName: m["OriginalFileName"],
-
-                        );
-                        },
-                        child: Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        child: isDownloading
-                        ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Color(0xFF2e448d),
-                        ),
-                        )
-                            : const Icon(
-                        Icons.download,
-                        color: Color(0xFF2e448d),
-                        size: 26,
-                        ),
-                        ),
-                        );
-                        }),
-                        ],
-                        )
-                        //                                     Row(
-                        // mainAxisSize: MainAxisSize.min,
-                        // children: [
-                        // const Icon(
-                        // Icons.insert_drive_file,
-                        // color: Color(0xFF2e448d),
-                        // ),
-                        //
-                        // const SizedBox(width: 6),
-                        //
-                        // Flexible(
-                        // child: Text(
-                        // fileName.isNotEmpty ? fileName : "File",
-                        // style: const TextStyle(
-                        // color: Colors.black,
-                        // fontWeight: FontWeight.w500,
-                        // ),
-                        // overflow: TextOverflow.ellipsis,
-                        // ),
-                        // ),
-                        //
-                        // const SizedBox(width: 6),
-                        //
-                        // Obx(() {
-                        // final isDownloading =
-                        // chat.downloadingMsgId.value.toString() ==
-                        // m["PKID"]?.toString();
-                        //
-                        //
-                        //
-                        // return InkWell(
-                        // onTap: () async {
-                        // await chat.downloadAndOpenFile(
-                        // pkMsgId: m["PKID"],
-                        // companyId: widget.companyId,
-                        // );
-                        // },
-                        // child: const Icon(
-                        // Icons.download,
-                        // color: Color(0xFF2e448d),
-                        // ),
-                        // );
-                        // }),
-                        // ],
-                        // )
-                        // Row(
-                        //   mainAxisSize: MainAxisSize.min,
-                        //   children: [
-                        //     const Icon(Icons.insert_drive_file,
-                        //         color: Color(0xFF2e448d)),
-                        //     const SizedBox(width: 6),
-                        //
-                        //     Flexible(
-                        //       child: Text(
-                        //         (m["OriginalFileName"] != null &&
-                        //             m["OriginalFileName"].toString().isNotEmpty)
-                        //             ? m["OriginalFileName"].toString()
-                        //             : "File",
-                        //         style: const TextStyle(
-                        //           color: Colors.black,
-                        //           fontWeight: FontWeight.w500,
-                        //         ),
-                        //         overflow: TextOverflow.ellipsis,
-                        //       ),
-                        //     ),
-                        //
-                        //     const SizedBox(width: 6),
-                        //     Obx(() {
-                        //       final isDownloading =
-                        //           chat.downloadingMsgId.value?.toString() ==
-                        //               m["PKID"]?.toString();
-                        //
-                        //       return InkWell(
-                        //         onTap: isDownloading
-                        //             ? null
-                        //             : () async {
-                        //           await chat.downloadAndOpenFile(
-                        //             pkMsgId: m["PKID"],
-                        //             companyId: widget.companyId,
-                        //           );
-                        //         },
-                        //         child: const Icon(
-                        //           Icons.download,
-                        //           color: Color(0xFF2e448d),
-                        //         ),
-                        //       );
-                        //     }),
-                        //     // Obx(() => InkWell(
-                        //     //   onTap: chat.downloadingMsgId.value ==
-                        //     //       m["PKID"]
-                        //     //       ? null
-                        //     //       : () async {
-                        //     //     await chat.downloadAndOpenFile(
-                        //     //       pkMsgId: m["PKID"],
-                        //     //       companyId: widget.companyId,
-                        //     //     );
-                        //     //   },
-                        //     //   child: chat.downloadingMsgId.value == m["PKID"]
-                        //     //       ? const SizedBox(
-                        //     //     height: 18,
-                        //     //     width: 18,
-                        //     //     child:
-                        //     //     CircularProgressIndicator(
-                        //     //       strokeWidth: 8,
-                        //     //       color: Color(0xFF2e448d),
-                        //     //     ),
-                        //     //   )
-                        //     //       : const Icon(
-                        //     //     Icons.download,
-                        //     //     color: Color(0xFF2e448d),
-                        //     //   ),
-                        //     // )),
-                        //   ],
-                        // ),
-
-
-
-                        else
-                        const SizedBox(height: 4),
-                        if (m["isUploading"] == true)
-                        Text(
-                        "Uploading...",
-                        style: TextStyle(
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        ),
-                        )
-                        else  if (m["isSending"] == true)
-                          Text(
-                            "Sending...",
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          )
-                        else
-                        Text(
-                        m["MsgDate"] ?? "",
-                        style: const TextStyle(fontSize: 12),
-                        ),
-                        // Text(
-                        //   msgDate,
-                        //   style: const TextStyle(
-                        //     fontSize: 12,
-                        //     color: Colors.grey,
-                        //   ),
-                        // ),
-                        ],
-                        ),
-                        ),
-                        if (isLastFromSender)
-                        Positioned(
-                        bottom: 6,
-                        left: isMe ? null : 2,
-                        right: isMe ? 2 : null,
-                        child: CustomPaint(
-                        size: const Size(12, 14),
-                        painter: BubbleTailPainter(
-                        isMe: isMe,
-                        color: isMe
-                        ? const Color(0xffbcc5ed)
-                            .withOpacity(0.5)
-                            : Colors.white.withOpacity(0.5),
-                        ),
-                        ),
-                        ),
-                        ],
-                        ),
                         );
                       },
                     );
@@ -1510,28 +1989,86 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
                       const SizedBox(width: 6),
                       // CircleAvatar(
                       //   radius: 24,
-                      //   backgroundColor: const Color(0xFF5a6bb6),
+                      //   backgroundColor: const Color(0xFF7FBBC5),
                       //   child: IconButton(icon: const Icon(Icons.send, color: Colors.white),
                       //     onPressed: chat.sending.value ? null : send,
                       //   ),
                       // ),
-                      widget.leadId=="0"||widget.leadId==0?
-                      Obx(() {
+
+                      widget.leadId == 0
+                          ? Obx(() {
                         final isNewLead = chat.ticketId.value.isEmpty;
                         final isSending = chat.isSending.value;
+
                         return CircleAvatar(
                           radius: 24,
-                          backgroundColor: const Color(0xFF5a6bb6),
+                          backgroundColor: const Color(0xFF7FBBC5),
                           child: IconButton(
-                            icon:  const Icon(Icons.send, color: Colors.white),
-
+                            icon: const Icon(Icons.send, color: Colors.white),
                             onPressed: isSending
                                 ? null
                                 : () async {
+
+                              /// 🔴 Shared Image Send
+                              // if (sharedImage != null) {
+                              //
+                              // await chat.sendFileMultipart(
+                              // filePath: sharedImage!.path,
+                              // companyId: widget.companyId,
+                              // leadId: chat.leadId.value,
+                              // agentId: widget.agentId,
+                              // productId: widget.productId,
+                              // );
+                              //
+                              // shareController.clear();
+                              //
+                              // setState(() {
+                              // sharedImage = null;
+                              // });
+                              //
+                              // return;
+                              // }
+                              if (shareController.sharedFilePaths.isNotEmpty) {
+
+                                /// 🔥 STEP 1: copy list
+                                final files = List<String>.from(shareController.sharedFilePaths);
+
+                                /// 🔥 STEP 2: UI instantly clear
+                                shareController.clear();
+
+                                /// 🔥 STEP 3: upload in background
+                                for (var path in files) {
+                                  await chat.sendFileMultipart(
+                                    filePath: path,
+                                    companyId: widget.companyId,
+                                    leadId: widget.leadId,
+                                    agentId: widget.agentId,
+                                    productId: widget.productId,
+                                  );
+                                }
+
+                                return;
+                              }
+                              //   if (shareController.sharedFilePaths.isNotEmpty) {
+                              //
+                              //     for (var path in shareController.sharedFilePaths) {
+                              //       await chat.sendFileMultipart(
+                              //         filePath: path,
+                              //         companyId: widget.companyId,
+                              //         leadId: widget.leadId,
+                              //         agentId: widget.agentId,
+                              //         productId: widget.productId,
+                              //       );
+                              //     }
+                              //
+                              //     shareController.clear();
+                              //     return;
+                              //   }
                               final text = controller.text.trim();
                               if (text.isEmpty) return;
 
                               controller.clear();
+
                               if (isNewLead) {
                                 await chat.NewLead(
                                   text: text,
@@ -1552,28 +2089,111 @@ class _WhatsAppChatPageState extends State<WhatsAppChatPage> {
                             },
                           ),
                         );
-                      }):
-                      CircleAvatar(
+                      })
+                          : CircleAvatar(
                         radius: 24,
-                        backgroundColor: const Color(0xFF5a6bb6),
+                        backgroundColor: const Color(0xFF7FBBC5),
                         child: IconButton(
-                            icon:  const Icon(Icons.send, color: Colors.white),
+                          icon: const Icon(Icons.send, color: Colors.white),
+                          onPressed: () async {
 
-                            onPressed: ()async{
-                              final text = controller.text.trim();
-                              if (text.isEmpty) return;
-                              controller.clear();
-                              await chat.sendMessage(
-                                text: text,
-                                companyId: widget.companyId,
-                                leadId: widget.leadId,
-                                agentId: widget.agentId,
-                                productId: widget.productId,
-                              );
+                            /// 🔴 Shared Image Send
+                            if (shareController.sharedFilePaths.isNotEmpty) {
+
+                              /// 🔥 STEP 1: copy list
+                              final files = List<String>.from(shareController.sharedFilePaths);
+
+                              /// 🔥 STEP 2: UI instantly clear
+                              shareController.clear();
+
+                              /// 🔥 STEP 3: upload in background
+                              for (var path in files) {
+                                await chat.sendFileMultipart(
+                                  filePath: path,
+                                  companyId: widget.companyId,
+                                  leadId: widget.leadId,
+                                  agentId: widget.agentId,
+                                  productId: widget.productId,
+                                );
+                              }
+
+                              return;
                             }
+                            final text = controller.text.trim();
+                            if (text.isEmpty) return;
 
+                            controller.clear();
+
+                            await chat.sendMessage(
+                              text: text,
+                              companyId: widget.companyId,
+                              leadId: widget.leadId,
+                              agentId: widget.agentId,
+                              productId: widget.productId,
+                            );
+                          },
                         ),
                       ),
+                      // widget.leadId=="0"||widget.leadId==0?
+                      // Obx(() {
+                      //   final isNewLead = chat.ticketId.value.isEmpty;
+                      //   final isSending = chat.isSending.value;
+                      //   return CircleAvatar(
+                      //     radius: 24,
+                      //     backgroundColor: const Color(0xFF7FBBC5),
+                      //     child: IconButton(
+                      //       icon:  const Icon(Icons.send, color: Colors.white),
+                      //
+                      //       onPressed: isSending
+                      //           ? null
+                      //           : () async {
+                      //         final text = controller.text.trim();
+                      //         if (text.isEmpty) return;
+                      //
+                      //         controller.clear();
+                      //         if (isNewLead) {
+                      //           await chat.NewLead(
+                      //             text: text,
+                      //             companyId: widget.companyId,
+                      //             leadId: widget.leadId,
+                      //             agentId: widget.agentId,
+                      //             productId: widget.productId,
+                      //           );
+                      //           shareController.clear();
+                      //         } else {
+                      //           await chat.sendMessage(
+                      //             text: text,
+                      //             companyId: widget.companyId,
+                      //             leadId: chat.leadId.value,
+                      //             agentId: widget.agentId,
+                      //             productId: widget.productId,
+                      //           );
+                      //         }
+                      //       },
+                      //     ),
+                      //   );
+                      // }):
+                      // CircleAvatar(
+                      //   radius: 24,
+                      //   backgroundColor: const Color(0xFF7FBBC5),
+                      //   child: IconButton(
+                      //       icon:  const Icon(Icons.send, color: Colors.white),
+                      //
+                      //       onPressed: ()async{
+                      //         final text = controller.text.trim();
+                      //         if (text.isEmpty) return;
+                      //         controller.clear();
+                      //         await chat.sendMessage(
+                      //           text: text,
+                      //           companyId: widget.companyId,
+                      //           leadId: widget.leadId,
+                      //           agentId: widget.agentId,
+                      //           productId: widget.productId,
+                      //         );
+                      //       }
+                      //
+                      //   ),
+                      // ),
                     ],
                   ),
                 ),
@@ -1699,7 +2319,7 @@ class ImagePreviewDialog extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFF475594),
+                    backgroundColor: Color(0xFF3E8E9C),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -1745,15 +2365,15 @@ class FilePreviewDialog extends StatelessWidget {
       content: SizedBox( width: double.maxFinite, height: 250,
         child: ListView.separated( itemCount: files.length, separatorBuilder: (_, __) =>
         const Divider(height: 1), itemBuilder: (_, i) { final fileName = files[i].path.split('/').last;
-          return ListTile( contentPadding: EdgeInsets.zero, leading: Container( padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration( color: Colors.blue.withOpacity(.1), borderRadius: BorderRadius.circular(8),
-            ), child: const Icon( Icons.insert_drive_file, color: Color(0xFF475594), ), ),
-            title: Text( fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style:
-            const TextStyle(fontSize: 14), ), ); }, ), ), actions: [ TextButton(
+        return ListTile( contentPadding: EdgeInsets.zero, leading: Container( padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration( color: Colors.blue.withOpacity(.1), borderRadius: BorderRadius.circular(8),
+          ), child: const Icon( Icons.insert_drive_file, color: Color(0xFF475594), ), ),
+          title: Text( fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style:
+          const TextStyle(fontSize: 14), ), ); }, ), ), actions: [ TextButton(
         style: TextButton.styleFrom( foregroundColor: Colors.grey[700], ),
         onPressed: () => Get.back(), child: const Text("Cancel"), ),
         ElevatedButton.icon( style: ElevatedButton.styleFrom(
-          backgroundColor: Color(0xFF475594),
+          backgroundColor: Color(0xFF3E8E9C),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           shape: RoundedRectangleBorder( borderRadius: BorderRadius.circular(8), ), ),
           onPressed: () { onSend(files); Get.back(); }, icon: const Icon(Icons.send, size: 18,color: Colors.white,),
